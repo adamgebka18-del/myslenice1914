@@ -1,0 +1,2243 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Bitwa o Myślenice 1914 – Pełna Mapa Walk nad Rabą</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+        #map {
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            background-color: #cbd5e1;
+        }
+
+        /* POPUPY */
+        .leaflet-popup-content-wrapper {
+            border-radius: 12px;
+            padding: 0;
+            overflow: hidden;
+            box-shadow: 0 20px 35px -5px rgba(15, 23, 42, 0.45);
+            border: 1px solid rgba(148, 163, 184, 0.35);
+        }
+        .leaflet-popup-content {
+            margin: 0;
+            width: 340px !important;
+            max-width: 88vw;
+            line-height: 1.5;
+        }
+        .leaflet-popup-tip { background: #ffffff; }
+        .leaflet-container a.leaflet-popup-close-button {
+            color: #ffffff;
+            top: 8px;
+            right: 8px;
+            font-size: 14px;
+            width: 24px;
+            height: 24px;
+            line-height: 24px;
+            text-align: center;
+            border-radius: 9999px;
+            background: rgba(15, 23, 42, 0.55);
+        }
+        .leaflet-container a.leaflet-popup-close-button:hover { background: rgba(15, 23, 42, 0.85); }
+
+        /* IKONKI MARKERÓW (L.divIcon) */
+        .map-pin-icon {
+            background: transparent;
+            border: none;
+        }
+        .pin-badge {
+            width: 30px;
+            height: 30px;
+            border-radius: 9px;
+            border: 2.5px solid #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.45);
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+            color: #ffffff;
+        }
+        .pin-badge:hover {
+            transform: scale(1.16);
+            box-shadow: 0 6px 16px rgba(15, 23, 42, 0.55);
+        }
+        .pin-badge-sm {
+            width: 25px;
+            height: 25px;
+            border-radius: 7px;
+            border: 2px solid #ffffff;
+        }
+        .pin-badge-lg {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            border: 2.5px solid #fef08a;
+        }
+        .pin-pulse-blue {
+            animation: pulseBlue 1.7s infinite ease-out;
+        }
+        .pin-pulse-red {
+            animation: pulseRed 1.7s infinite ease-out;
+        }
+        @keyframes pulseBlue {
+            0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.75), 0 4px 12px rgba(15, 23, 42, 0.45); }
+            70% { box-shadow: 0 0 0 13px rgba(37, 99, 235, 0), 0 4px 12px rgba(15, 23, 42, 0.45); }
+            100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0), 0 4px 12px rgba(15, 23, 42, 0.45); }
+        }
+        @keyframes pulseRed {
+            0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.75), 0 4px 12px rgba(15, 23, 42, 0.45); }
+            70% { box-shadow: 0 0 0 13px rgba(220, 38, 38, 0), 0 4px 12px rgba(15, 23, 42, 0.45); }
+            100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0), 0 4px 12px rgba(15, 23, 42, 0.45); }
+        }
+
+        /* GROTY STRZAŁEK */
+        .arrow-head-icon {
+            background: transparent;
+            border: none;
+            pointer-events: none;
+        }
+        .arrow-head-wrap {
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            filter: drop-shadow(0 2px 3px rgba(15, 23, 42, 0.6));
+            will-change: transform, opacity;
+        }
+        .moving-arrow-wrap {
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            filter: drop-shadow(0 1px 2.5px rgba(15, 23, 42, 0.65));
+            will-change: transform, opacity;
+        }
+
+        /* PŁYNNE ANIMACJE KIERUNKOWE */
+        @keyframes march20 {
+            0% { stroke-dashoffset: 40; }
+            100% { stroke-dashoffset: 0; }
+        }
+        @keyframes fire16 {
+            0% { stroke-dashoffset: 32; }
+            100% { stroke-dashoffset: 0; }
+        }
+        @keyframes pursuit24 {
+            0% { stroke-dashoffset: 48; }
+            100% { stroke-dashoffset: 0; }
+        }
+
+        .anim-cavalry-march { stroke-dasharray: 10, 10; animation: march20 1.25s linear infinite; }
+        .anim-ru-advance { stroke-dasharray: 10, 10; animation: march20 1.1s linear infinite; }
+        .anim-retreat { stroke-dasharray: 10, 10; animation: march20 1.45s linear infinite; }
+        .anim-artillery-fire { stroke-dasharray: 7, 9; animation: fire16 0.85s linear infinite; }
+        .anim-artillery-austria { stroke-dasharray: 8, 8; animation: fire16 0.95s linear infinite; }
+        .anim-counterattack { stroke-dasharray: 10, 10; animation: march20 1.0s linear infinite; }
+        .anim-pursuit { stroke-dasharray: 12, 12; animation: pursuit24 1.3s linear infinite; }
+
+        /* ETYKIETY */
+        .tactical-tooltip {
+            background: rgba(15, 23, 42, 0.93);
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            color: #f8fafc;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 4px 8px;
+            border-radius: 6px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            white-space: nowrap;
+            pointer-events: none;
+        }
+        .tactical-tooltip-dworek { background: rgba(180, 83, 9, 0.96); border-color: #fcd34d; font-weight: 700; color: #fff; }
+        .tactical-tooltip-fire { background: rgba(185, 28, 28, 0.96); border-color: #fca5a5; font-weight: 700; color: #fff; }
+        .tactical-tooltip-art { background: rgba(194, 65, 12, 0.96); border-color: #fdba74; font-weight: 700; color: #fff; }
+        .tactical-tooltip-ir35 { background: rgba(67, 56, 202, 0.95); border-color: #a5b4fc; font-weight: 700; color: #fff; }
+        .tactical-tooltip-green { background: rgba(6, 95, 70, 0.95); border-color: #6ee7b7; font-weight: 700; color: #fff; }
+        .leaflet-tooltip-left:before, .leaflet-tooltip-right:before,
+        .leaflet-tooltip-top:before, .leaflet-tooltip-bottom:before { display: none !important; }
+
+        .custom-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 8px;
+        }
+
+        #sidebar {
+            transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1), margin-left 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        #sidebar.sidebar-collapsed {
+            transform: translateX(-100%);
+            margin-left: -24rem;
+        }
+        @media (max-width: 1024px) {
+            #sidebar.sidebar-collapsed {
+                margin-left: 0;
+            }
+        }
+
+        .layer-card-active {
+            border-color: #2563eb !important;
+            background-color: #eff6ff !important;
+            box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.22);
+        }
+
+        /* WYSOKI KONTRAST DOLNEGO PASKA ETAPÓW (CAŁKOWICIE NIEPRZEZROCZYSTE TŁO) */
+        .phase-dock {
+            background: #090d16 !important;
+            border: 1px solid #1e293b !important;
+            box-shadow: 0 12px 32px 0 rgba(0, 0, 0, 0.85), 0 2px 6px 0 rgba(0, 0, 0, 0.6) !important;
+        }
+        .phase-btn-inactive {
+            background: #172033;
+            color: #f1f5f9;
+            border: 1px solid #334155;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.8);
+        }
+        .phase-btn-inactive:hover {
+            background: #1e293b;
+            color: #ffffff;
+            border-color: #475569;
+        }
+        .phase-btn-active {
+            background: #2563eb !important;
+            color: #ffffff !important;
+            border: 1px solid #60a5fa !important;
+            box-shadow: 0 0 14px rgba(37, 99, 235, 0.7) !important;
+            font-weight: 700 !important;
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-800 h-screen w-screen flex flex-col">
+
+    <!-- Top Navigation Bar -->
+    <header class="bg-slate-950 text-slate-100 border-b border-slate-800 px-3 py-2 flex items-center justify-between gap-2 z-30 shrink-0 shadow-md">
+        <div class="flex items-center gap-2.5 min-w-0">
+            <button id="toggleSidebarBtn" class="p-2 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors flex items-center gap-1.5 shrink-0" title="Zwiń / Rozwiń panel mapy">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+                </svg>
+                <span id="toggleSidebarLabel" class="hidden md:inline text-xs font-semibold text-slate-200">Zwiń panel</span>
+            </button>
+            <div class="min-w-0">
+                <h1 class="text-sm sm:text-base font-bold tracking-tight text-white truncate leading-tight">
+                    Front pod Myślenicami 1914
+                </h1>
+                <p class="text-[10px] sm:text-[11px] text-slate-400 truncate leading-tight hidden sm:block">
+                    XI–XII 1914 · Myślenice – Borzęta – Zakliczyn – Czechówka – Dobczyce
+                </p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+            <!-- Rozwijane menu szybkich skoków -->
+            <div class="relative">
+                <button id="quickJumpBtn" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 text-xs font-semibold flex items-center gap-1.5 transition-colors">
+                    <svg class="w-3.5 h-3.5 text-blue-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+                    </svg>
+                    <span>Skocz do</span>
+                    <svg class="w-3 h-3 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                    </svg>
+                </button>
+                <div id="quickJumpMenu" class="hidden absolute right-0 mt-2 w-64 bg-white text-slate-800 rounded-xl shadow-2xl border border-slate-200 py-1.5 z-[600] text-xs">
+                    <div class="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Kluczowe punkty frontu</div>
+                    <button data-jump="dworek-zakliczyn" class="quick-jump-item w-full text-left px-3 py-2 hover:bg-slate-100 flex items-center gap-2 font-medium">
+                        <span class="w-2 h-2 rounded-full bg-amber-600 shrink-0"></span>
+                        <span>Dworek Kopffów (Zakliczyn)</span>
+                    </button>
+                    <button data-jump="czechowka" class="quick-jump-item w-full text-left px-3 py-2 hover:bg-slate-100 flex items-center gap-2 font-medium">
+                        <span class="w-2 h-2 rounded-full bg-indigo-600 shrink-0"></span>
+                        <span>Czechówka (c. i k. 35. PP)</span>
+                    </button>
+                    <button data-jump="borzeta-397" class="quick-jump-item w-full text-left px-3 py-2 hover:bg-slate-100 flex items-center gap-2 font-medium">
+                        <span class="w-2 h-2 rounded-full bg-blue-700 shrink-0"></span>
+                        <span>Borzęcka Góra (kota 397 m)</span>
+                    </button>
+                    <button data-jump="dolna-wies" class="quick-jump-item w-full text-left px-3 py-2 hover:bg-slate-100 flex items-center gap-2 font-medium">
+                        <span class="w-2 h-2 rounded-full bg-red-600 shrink-0"></span>
+                        <span>Pożary Dolnej Wsi</span>
+                    </button>
+                    <button data-jump="artyleria-osieczany" class="quick-jump-item w-full text-left px-3 py-2 hover:bg-slate-100 flex items-center gap-2 font-medium">
+                        <span class="w-2 h-2 rounded-full bg-orange-600 shrink-0"></span>
+                        <span>Działobitnie nad Osieczanami</span>
+                    </button>
+                    <button data-jump="trupielec" class="quick-jump-item w-full text-left px-3 py-2 hover:bg-slate-100 flex items-center gap-2 font-medium">
+                        <span class="w-2 h-2 rounded-full bg-sky-600 shrink-0"></span>
+                        <span>Trupielec (473 m) i Burletka</span>
+                    </button>
+                    <button data-jump="cmentarz-droginia" class="quick-jump-item w-full text-left px-3 py-2 hover:bg-slate-100 flex items-center gap-2 font-medium">
+                        <span class="w-2 h-2 rounded-full bg-slate-600 shrink-0"></span>
+                        <span>Cmentarz Wojenny nr 371</span>
+                    </button>
+                    <button data-jump="myslenice-rynek" class="quick-jump-item w-full text-left px-3 py-2 hover:bg-slate-100 flex items-center gap-2 font-medium">
+                        <span class="w-2 h-2 rounded-full bg-blue-900 shrink-0"></span>
+                        <span>Myślenice – Rynek</span>
+                    </button>
+                </div>
+            </div>
+
+            <button id="openExplainerBtn" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/40 text-xs font-semibold flex items-center gap-1.5 transition-colors" title="Wprowadzenie historyczne">
+                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                <span class="hidden sm:inline">Wstęp</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Modal wyjaśniający -->
+    <div id="explainerModal" class="hidden fixed inset-0 z-[500] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+        <div class="bg-white rounded-2xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="bg-slate-900 text-white p-4 flex items-center justify-between border-b border-slate-800">
+                <div class="flex items-center gap-2">
+                    <span class="text-xl">💡</span>
+                    <div>
+                        <h3 class="font-bold text-sm sm:text-base leading-tight">Walki pod Myślenicami, Borzętą, Zakliczynem i Droginią (XI–XII 1914)</h3>
+                        <p class="text-[11px] text-slate-400">Rekonstrukcja na podstawie wspomnień płk. Johanna Wurji, akt Kriegsarchiv i map sztabowych</p>
+                    </div>
+                </div>
+                <button id="closeExplainerBtn" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center font-bold text-lg">&times;</button>
+            </div>
+            <div class="p-4 sm:p-5 overflow-y-auto space-y-3.5 text-xs sm:text-sm text-slate-700 leading-relaxed custom-scroll">
+                <div class="flex gap-3">
+                    <div class="w-7 h-7 rounded-full bg-blue-100 text-blue-700 font-bold flex items-center justify-center shrink-0">1</div>
+                    <div>
+                        <strong class="text-slate-900 block font-semibold">Lewy brzeg Raby: XVII Korpus (19. Dywizja Piechoty – 37. Brygada)</strong>
+                        Pięciokilometrowy odcinek od Dolnej Wsi (dziś Dolne Przedmieście Myślenic) przez Borzęcką Górę (397 m n.p.m.) i dolinę potoku Słona Woda ku Zakliczynowi w gminie Siepraw obsadzał wszystkimi trzema batalionami <strong>c.k. 29. Pułk Piechoty Obrony Krajowej „Budziejowice”</strong> (płk Johann Wurja). Bezpośrednio na jego lewym skrzydle w pasie Zakliczyn – Czechówka – Siepraw walczył pilzneński <strong>c. i k. 35. Pułk Piechoty „Freiherr von Sterneck”</strong> (płk Johann Ritter von Mossig).
+                    </div>
+                </div>
+                <div class="flex gap-3">
+                    <div class="w-7 h-7 rounded-full bg-red-100 text-red-700 font-bold flex items-center justify-center shrink-0">2</div>
+                    <div>
+                        <strong class="text-slate-900 block font-semibold">Przeciwnik: Rosyjski IX Korpus Armijny (3. Armia gen. Radko Dmitrijewa)</strong>
+                        Naprzeciw Myślenic i Borzęty rozwinęła się carska <strong>42. Dywizja Piechoty</strong> gen.-lejtn. Aleksandra Jelszyna (pułki: 165. Łucki, 166. Rówieński, 167. Ostrogski i 168. Mirhorodzki) wraz z 5. Dywizją Piechoty i 9. Dywizją Kawalerii (z Kozakami). Rosjanie zajęli Dobczyce, Droginię, Stojowice, Trupielec i stok przed Borzętą, a ich ostrzał podpalił Dolną Wieś.
+                    </div>
+                </div>
+                <div class="flex gap-3">
+                    <div class="w-7 h-7 rounded-full bg-emerald-100 text-emerald-700 font-bold flex items-center justify-center shrink-0">3</div>
+                    <div>
+                        <strong class="text-slate-900 block font-semibold">Przełamanie (1–12 grudnia): 11. Dywizja Piechoty i Grupa Operacyjna gen. Josefa Rotha</strong>
+                        1 grudnia oddziały <strong>c. i k. 11. Dywizji Piechoty</strong> (21. i 22. Brygada Piechoty) z linii Osieczany – Krowia Góra – Grodzisko, wspierane przez <strong>działobitnie artylerii nad Osieczanami</strong> oraz tyrolską <strong>c.k. 88. Brygadę Strzelców Krajowych</strong> (2. i 3. Pułk Strzelców Krajowych „Bozen” i „Innichen”) na przełęczy pod Zasaniem i <strong>30. Dywizję Piechoty</strong> od Wiśniowej, przełamały rosyjską obronę na Burletce i Trupielcu. W dniach 7–12 grudnia Rosjanie wycofali się za Dunajec.
+                    </div>
+                </div>
+
+                <div class="p-3 bg-blue-50 rounded-xl border border-blue-200 text-blue-950 text-xs">
+                    <strong>Jak korzystać z mapy:</strong>
+                    <p class="mt-1">Na dole ekranu przełączaj <strong>Etapy bitwy</strong>. W zakładce <strong>Warstwy</strong> możesz zaznaczać dowolną kombinację warstw jednocześnie lub wybrać <em>„Tylko to”</em>. Ruchome strzałki wzdłuż tras pokazują dokładny kierunek natarcia, marszu lub trajektorię ognia artyleryjskiego.</p>
+                </div>
+            </div>
+            <div class="p-3 bg-slate-50 border-t border-slate-200 flex justify-end">
+                <button id="closeExplainerBtn2" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold transition-all shadow-sm">
+                    Przejdź do mapy
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Workspace -->
+    <div class="relative flex-1 flex overflow-hidden">
+
+        <!-- Sidebar -->
+        <aside id="sidebar" class="absolute lg:relative z-20 top-0 left-0 h-full w-80 sm:w-96 max-w-[92vw] bg-white border-r border-slate-200 shadow-xl lg:shadow-none flex flex-col">
+            <!-- Sidebar Header -->
+            <div class="p-2.5 bg-slate-100 border-b border-slate-200 flex items-center justify-between shrink-0">
+                <span class="text-[11px] font-bold text-slate-700 uppercase tracking-wider">Panel mapy historycznej</span>
+                <button id="closeSidebarDirectBtn" class="px-2.5 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold flex items-center gap-1 transition-colors" title="Zwiń panel">
+                    <span>Zwiń</span>
+                    <span class="font-bold">◄</span>
+                </button>
+            </div>
+
+            <!-- Tabs Header -->
+            <div class="grid grid-cols-4 border-b border-slate-200 bg-slate-50 p-1 gap-1 shrink-0">
+                <button data-tab="layers" class="tab-btn py-1.5 px-1 rounded-lg text-[11px] font-semibold bg-white text-slate-900 shadow-sm border border-slate-200 transition-all text-center">
+                    Warstwy
+                </button>
+                <button data-tab="artillery" class="tab-btn py-1.5 px-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:text-slate-900 transition-all text-center">
+                    Artyleria
+                </button>
+                <button data-tab="points" class="tab-btn py-1.5 px-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:text-slate-900 transition-all text-center">
+                    Miejsca
+                </button>
+                <button data-tab="timeline" class="tab-btn py-1.5 px-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:text-slate-900 transition-all text-center">
+                    Chronologia
+                </button>
+            </div>
+
+            <!-- Tab Content -->
+            <div class="flex-1 overflow-y-auto custom-scroll p-3 space-y-3">
+
+                <!-- TAB 1: WARSTWY -->
+                <div id="tab-layers" class="tab-panel space-y-3">
+                    <!-- Podkłady -->
+                    <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200">
+                        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">Styl podkładu mapy</div>
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <button data-basemap="topo" class="basemap-btn px-2 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white shadow-sm text-left truncate">
+                                Góry i rzeźba terenu
+                            </button>
+                            <button data-basemap="light" class="basemap-btn px-2 py-1.5 rounded-lg text-xs font-medium bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 text-left truncate">
+                                Prosta (jasna)
+                            </button>
+                            <button data-basemap="sat" class="basemap-btn px-2 py-1.5 rounded-lg text-xs font-medium bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 text-left truncate">
+                                Zdjęcie satelitarne
+                            </button>
+                            <button data-basemap="osm" class="basemap-btn px-2 py-1.5 rounded-lg text-xs font-medium bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 text-left truncate">
+                                Drogi i ulice
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Szybkie akcje na warstwach -->
+                    <div class="flex items-center justify-between gap-1.5">
+                        <button id="showAllBtn" class="flex-1 py-1.5 px-2 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-900 border border-blue-200 text-[11px] font-semibold transition-colors">
+                            Pokaż cały front
+                        </button>
+                        <button id="clearMapBtn" class="flex-1 py-1.5 px-2 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-semibold transition-colors">
+                            Wyczyść mapę
+                        </button>
+                    </div>
+
+                    <!-- Grupy elementów na mapie -->
+                    <div class="space-y-1.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Warstwy taktyczne</span>
+                            <span id="selectedCountBadge" class="text-[10px] font-semibold text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded-md border border-blue-200">1 aktywna</span>
+                        </div>
+
+                        <div data-card="cavalryArrival" class="layer-card flex items-center justify-between p-2 rounded-xl border border-slate-200 hover:bg-slate-50 transition-all gap-1.5">
+                            <label class="flex items-center gap-2 cursor-pointer flex-1 min-w-0">
+                                <input type="checkbox" data-layer="cavalryArrival" class="layer-toggle w-4 h-4 accent-blue-600 rounded shrink-0">
+                                <span class="w-3 h-1 border-b-2 border-dashed border-blue-600 inline-block shrink-0"></span>
+                                <div class="text-xs min-w-0">
+                                    <div class="font-bold text-slate-900 truncate">1. Przesłona 6. Dywizji Kawalerii</div>
+                                    <div class="text-[10px] text-slate-500 truncate">21–24 XI · Wejście do Myślenic, 10. i 11. DK</div>
+                                </div>
+                            </label>
+                            <button data-solo="cavalryArrival" class="solo-btn px-1.5 py-1 rounded-md text-[10px] font-semibold text-slate-500 hover:text-blue-700 hover:bg-blue-100 shrink-0">Tylko to</button>
+                        </div>
+
+                        <div data-card="dobczyceAdvance" class="layer-card flex items-center justify-between p-2 rounded-xl border border-slate-200 hover:bg-slate-50 transition-all gap-1.5">
+                            <label class="flex items-center gap-2 cursor-pointer flex-1 min-w-0">
+                                <input type="checkbox" data-layer="dobczyceAdvance" class="layer-toggle w-4 h-4 accent-red-600 rounded shrink-0">
+                                <span class="w-3 h-1 border-b-2 border-dashed border-red-600 inline-block shrink-0"></span>
+                                <div class="text-xs min-w-0">
+                                    <div class="font-bold text-slate-900 truncate">2. Marsz rosyjskiego IX Korpusu</div>
+                                    <div class="text-[10px] text-slate-500 truncate">25–27 XI · Zajęcie Dobczyc, odwrót za Rabę</div>
+                                </div>
+                            </label>
+                            <button data-solo="dobczyceAdvance" class="solo-btn px-1.5 py-1 rounded-md text-[10px] font-semibold text-slate-500 hover:text-blue-700 hover:bg-blue-100 shrink-0">Tylko to</button>
+                        </div>
+
+                        <div data-card="dolnaWiesFire" class="layer-card flex items-center justify-between p-2 rounded-xl border border-slate-200 hover:bg-slate-50 transition-all gap-1.5">
+                            <label class="flex items-center gap-2 cursor-pointer flex-1 min-w-0">
+                                <input type="checkbox" data-layer="dolnaWiesFire" class="layer-toggle w-4 h-4 accent-red-600 rounded shrink-0">
+                                <span class="w-2.5 h-2.5 rounded-sm bg-red-600 inline-block shrink-0"></span>
+                                <div class="text-xs min-w-0">
+                                    <div class="font-bold text-slate-900 truncate">3. Ostrzał i pożary Dolnej Wsi</div>
+                                    <div class="text-[10px] text-slate-500 truncate">28–30 XI · Szrapnele carskie, most ułanów</div>
+                                </div>
+                            </label>
+                            <button data-solo="dolnaWiesFire" class="solo-btn px-1.5 py-1 rounded-md text-[10px] font-semibold text-slate-500 hover:text-blue-700 hover:bg-blue-100 shrink-0">Tylko to</button>
+                        </div>
+
+                        <div data-card="westBank" class="layer-card flex items-center justify-between p-2 rounded-xl border border-slate-200 hover:bg-slate-50 transition-all gap-1.5">
+                            <label class="flex items-center gap-2 cursor-pointer flex-1 min-w-0">
+                                <input type="checkbox" data-layer="westBank" class="layer-toggle w-4 h-4 accent-blue-700 rounded shrink-0">
+                                <span class="w-3 h-1.5 rounded-full bg-blue-700 inline-block shrink-0"></span>
+                                <div class="text-xs min-w-0">
+                                    <div class="font-bold text-slate-900 truncate">c.k. 29. Pułk Obrony Krajowej (3 baony)</div>
+                                    <div class="text-[10px] text-slate-500 truncate">Pododcinki 1–3: Borzęta (397) – Słona Woda – Zakliczyn</div>
+                                </div>
+                            </label>
+                            <button data-solo="westBank" class="solo-btn px-1.5 py-1 rounded-md text-[10px] font-semibold text-slate-500 hover:text-blue-700 hover:bg-blue-100 shrink-0">Tylko to</button>
+                        </div>
+
+                        <div data-card="ir35Sector" class="layer-card flex items-center justify-between p-2 rounded-xl border border-slate-200 hover:bg-slate-50 transition-all gap-1.5">
+                            <label class="flex items-center gap-2 cursor-pointer flex-1 min-w-0">
+                                <input type="checkbox" data-layer="ir35Sector" class="layer-toggle w-4 h-4 accent-indigo-700 rounded shrink-0">
+                                <span class="w-3 h-1.5 rounded-full bg-indigo-600 inline-block shrink-0"></span>
+                                <div class="text-xs min-w-0">
+                                    <div class="font-bold text-slate-900 truncate">c. i k. 35. Pułk Piechoty z Pilzna</div>
+                                    <div class="text-[10px] text-slate-500 truncate">Zakliczyn – Czechówka – Siepraw – Piasna Górka</div>
+                                </div>
+                            </label>
+                            <button data-solo="ir35Sector" class="solo-btn px-1.5 py-1 rounded-md text-[10px] font-semibold text-slate-500 hover:text-blue-700 hover:bg-blue-100 shrink-0">Tylko to</button>
+                        </div>
+
+                        <div data-card="stojowiceFire" class="layer-card flex items-center justify-between p-2 rounded-xl border border-slate-200 hover:bg-slate-50 transition-all gap-1.5">
+                            <label class="flex items-center gap-2 cursor-pointer flex-1 min-w-0">
+                                <input type="checkbox" data-layer="stojowiceFire" class="layer-toggle w-4 h-4 accent-amber-600 rounded shrink-0">
+                                <span class="w-2.5 h-2.5 rounded-sm bg-amber-600 inline-block shrink-0"></span>
+                                <div class="text-xs min-w-0">
+                                    <div class="font-bold text-slate-900 truncate">Ostrzał Stojowic z Dworku w Zakliczynie</div>
+                                    <div class="text-[10px] text-slate-500 truncate">Park Kopffów ➔ szańce rosyjskie w Stojowicach</div>
+                                </div>
+                            </label>
+                            <button data-solo="stojowiceFire" class="solo-btn px-1.5 py-1 rounded-md text-[10px] font-semibold text-slate-500 hover:text-blue-700 hover:bg-blue-100 shrink-0">Tylko to</button>
+                        </div>
+
+                        <div data-card="artillery" class="layer-card flex items-center justify-between p-2 rounded-xl border border-slate-200 hover:bg-slate-50 transition-all gap-1.5">
+                            <label class="flex items-center gap-2 cursor-pointer flex-1 min-w-0">
+                                <input type="checkbox" data-layer="artillery" class="layer-toggle w-4 h-4 accent-orange-600 rounded shrink-0">
+                                <span class="w-2.5 h-2.5 rounded-sm bg-orange-600 inline-block shrink-0"></span>
+                                <div class="text-xs min-w-0">
+                                    <div class="font-bold text-slate-900 truncate">Działobitnie artylerii nad Osieczanami</div>
+                                    <div class="text-[10px] text-slate-500 truncate">1–5 XII · Ogień na Burletkę, Trupielec i Zasań</div>
+                                </div>
+                            </label>
+                            <button data-solo="artillery" class="solo-btn px-1.5 py-1 rounded-md text-[10px] font-semibold text-slate-500 hover:text-blue-700 hover:bg-blue-100 shrink-0">Tylko to</button>
+                        </div>
+
+                        <div data-card="counterAttack" class="layer-card flex items-center justify-between p-2 rounded-xl border border-slate-200 hover:bg-slate-50 transition-all gap-1.5">
+                            <label class="flex items-center gap-2 cursor-pointer flex-1 min-w-0">
+                                <input type="checkbox" data-layer="counterAttack" class="layer-toggle w-4 h-4 accent-sky-600 rounded shrink-0">
+                                <span class="w-3 h-1.5 rounded-full bg-sky-600 inline-block shrink-0"></span>
+                                <div class="text-xs min-w-0">
+                                    <div class="font-bold text-slate-900 truncate">4. Kontratak: 11. DP, 88. BSK i GO Rotha</div>
+                                    <div class="text-[10px] text-slate-500 truncate">1–6 XII · Krowia Góra, Burletka, Trupielec, Zasań, 30. DP</div>
+                                </div>
+                            </label>
+                            <button data-solo="counterAttack" class="solo-btn px-1.5 py-1 rounded-md text-[10px] font-semibold text-slate-500 hover:text-blue-700 hover:bg-blue-100 shrink-0">Tylko to</button>
+                        </div>
+
+                        <div data-card="ruFront" class="layer-card flex items-center justify-between p-2 rounded-xl border border-slate-200 hover:bg-slate-50 transition-all gap-1.5">
+                            <label class="flex items-center gap-2 cursor-pointer flex-1 min-w-0">
+                                <input type="checkbox" data-layer="ruFront" class="layer-toggle w-4 h-4 accent-red-700 rounded shrink-0">
+                                <span class="w-3 h-1.5 rounded-full bg-red-700 inline-block shrink-0"></span>
+                                <div class="text-xs min-w-0">
+                                    <div class="font-bold text-slate-900 truncate">Pozycje rosyjskiej 42. Dywizji Piechoty</div>
+                                    <div class="text-[10px] text-slate-500 truncate">Stok przed Borzętą, Banowice, Trupielec, Wzg. 360, Stojowice</div>
+                                </div>
+                            </label>
+                            <button data-solo="ruFront" class="solo-btn px-1.5 py-1 rounded-md text-[10px] font-semibold text-slate-500 hover:text-blue-700 hover:bg-blue-100 shrink-0">Tylko to</button>
+                        </div>
+
+                        <div data-card="pursuitRoutes" class="layer-card flex items-center justify-between p-2 rounded-xl border border-slate-200 hover:bg-slate-50 transition-all gap-1.5">
+                            <label class="flex items-center gap-2 cursor-pointer flex-1 min-w-0">
+                                <input type="checkbox" data-layer="pursuitRoutes" class="layer-toggle w-4 h-4 accent-purple-600 rounded shrink-0">
+                                <span class="w-3 h-1 border-b-2 border-dashed border-purple-600 inline-block shrink-0"></span>
+                                <div class="text-xs min-w-0">
+                                    <div class="font-bold text-slate-900 truncate">5. Pościg 4. Armii ku Dunajcowi</div>
+                                    <div class="text-[10px] text-slate-500 truncate">6–12 XII · Kierunek Gdów, Łapanów i Limanowa</div>
+                                </div>
+                            </label>
+                            <button data-solo="pursuitRoutes" class="solo-btn px-1.5 py-1 rounded-md text-[10px] font-semibold text-slate-500 hover:text-blue-700 hover:bg-blue-100 shrink-0">Tylko to</button>
+                        </div>
+
+                        <div data-card="trenchRelics" class="layer-card flex items-center justify-between p-2 rounded-xl border border-slate-200 hover:bg-slate-50 transition-all gap-1.5">
+                            <label class="flex items-center gap-2 cursor-pointer flex-1 min-w-0">
+                                <input type="checkbox" data-layer="trenchRelics" class="layer-toggle w-4 h-4 accent-emerald-700 rounded shrink-0">
+                                <span class="w-2.5 h-2.5 rounded-sm bg-emerald-600 inline-block shrink-0"></span>
+                                <div class="text-xs min-w-0">
+                                    <div class="font-bold text-slate-900 truncate">Leśne strefy reliktów okopów z 1914 r.</div>
+                                    <div class="text-[10px] text-slate-500 truncate">Borzęcka Góra, Słona Woda, Czerwona Góra, Trupielec</div>
+                                </div>
+                            </label>
+                            <button data-solo="trenchRelics" class="solo-btn px-1.5 py-1 rounded-md text-[10px] font-semibold text-slate-500 hover:text-blue-700 hover:bg-blue-100 shrink-0">Tylko to</button>
+                        </div>
+
+                        <div data-card="historicalRiver" class="layer-card flex items-center justify-between p-2 rounded-xl border border-slate-200 hover:bg-slate-50 transition-all gap-1.5">
+                            <label class="flex items-center gap-2 cursor-pointer flex-1 min-w-0">
+                                <input type="checkbox" data-layer="historicalRiver" class="layer-toggle w-4 h-4 accent-cyan-600 rounded shrink-0">
+                                <span class="w-3 h-1 border-b-2 border-dotted border-cyan-600 inline-block shrink-0"></span>
+                                <div class="text-xs min-w-0">
+                                    <div class="font-bold text-slate-900 truncate">Stara Raba i zatopiona Stara Droginia</div>
+                                    <div class="text-[10px] text-slate-500 truncate">Koryto sprzed 1986 r. i azymut 238,4° (2,94 km) do mostu</div>
+                                </div>
+                            </label>
+                            <button data-solo="historicalRiver" class="solo-btn px-1.5 py-1 rounded-md text-[10px] font-semibold text-slate-500 hover:text-blue-700 hover:bg-blue-100 shrink-0">Tylko to</button>
+                        </div>
+
+                        <div data-card="cemeteries" class="layer-card flex items-center justify-between p-2 rounded-xl border border-slate-200 hover:bg-slate-50 transition-all gap-1.5">
+                            <label class="flex items-center gap-2 cursor-pointer flex-1 min-w-0">
+                                <input type="checkbox" data-layer="cemeteries" class="layer-toggle w-4 h-4 accent-slate-600 rounded shrink-0">
+                                <span class="w-2.5 h-2.5 rounded-sm bg-slate-600 inline-block shrink-0"></span>
+                                <div class="text-xs min-w-0">
+                                    <div class="font-bold text-slate-900 truncate">Cmentarze wojenne nr 371 i nr 372</div>
+                                    <div class="text-[10px] text-slate-500 truncate">Droginia (191 żołnierzy) i Szubienna Góra</div>
+                                </div>
+                            </label>
+                            <button data-solo="cemeteries" class="solo-btn px-1.5 py-1 rounded-md text-[10px] font-semibold text-slate-500 hover:text-blue-700 hover:bg-blue-100 shrink-0">Tylko to</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 2: ARTYLERIA I OSTRZAŁ -->
+                <div id="tab-artillery" class="tab-panel hidden space-y-3">
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Stanowiska ogniowe i ostrzał</div>
+
+                    <div class="bg-red-50 border border-red-200 rounded-xl p-3">
+                        <span class="text-[10px] bg-red-200 text-red-900 font-bold px-1.5 py-0.5 rounded uppercase">Artyleria rosyjskiego IX Korpusu</span>
+                        <h4 class="text-xs font-bold text-slate-900 mt-1.5">Ostrzał i pożary Dolnej Wsi (28–30 XI)</h4>
+                        <p class="text-[11px] text-slate-700 mt-1 leading-relaxed">
+                            Baterie rosyjskiej 42. Dywizji Piechoty ze wzgórz na prawym brzegu Raby otworzyły ogień szrapnelami i granatami na Dolną Wieś (dziś Dolne Przedmieście Myślenic), podpalając zabudowania u stóp Dziołów.
+                        </p>
+                        <button id="jumpToDolnaWiesBtn" class="mt-2.5 w-full py-1.5 px-2 bg-red-700 hover:bg-red-600 text-white rounded-lg text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 shadow-sm">
+                            <span>Pokaż pożary Dolnej Wsi</span>
+                        </button>
+                    </div>
+
+                    <div class="bg-amber-50 border border-amber-200 rounded-xl p-3">
+                        <span class="text-[10px] bg-amber-200 text-amber-900 font-bold px-1.5 py-0.5 rounded uppercase">Artyleria c. i k. 19. Dywizji Piechoty</span>
+                        <h4 class="text-xs font-bold text-slate-900 mt-1.5">Ogień z dworku w Zakliczynie na Stojowice</h4>
+                        <p class="text-[11px] text-slate-700 mt-1 leading-relaxed">
+                            Z parku dworskiego Kopffów w Zakliczynie (49.89378, 20.00544) działa austro-węgierskie ostrzeliwały rosyjskie szańce w Stojowicach (~3,3 km). W pniu pomnikowej sosny wejmutki w parku tkwił pocisk artyleryjski z 1914 r.
+                        </p>
+                        <button id="jumpToStojowiceBtn" class="mt-2.5 w-full py-1.5 px-2 bg-amber-700 hover:bg-amber-600 text-white rounded-lg text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 shadow-sm">
+                            <span>Pokaż ogień Zakliczyn ➔ Stojowice</span>
+                        </button>
+                    </div>
+
+                    <div class="bg-orange-50 border border-orange-200 rounded-xl p-3">
+                        <span class="text-[10px] bg-orange-200 text-orange-900 font-bold px-1.5 py-0.5 rounded uppercase">Potwierdzone terenowo (1–5 XII)</span>
+                        <h4 class="text-xs font-bold text-slate-900 mt-1.5">Działobitnie nad Osieczanami</h4>
+                        <p class="text-[11px] text-slate-700 mt-1 leading-relaxed">
+                            Umocnione stanowiska bateryjne wspierające 1–5 grudnia kontratak na Burletkę, Trupielec i Przełęcz pod Zasaniem. Zwinięte 5 grudnia po przełamaniu obrony rosyjskiej (w lesie przetrwały wykopy działobitni i łączące je okopy).
+                        </p>
+                        <button id="jumpToArtilleryBtn" class="mt-2.5 w-full py-1.5 px-2 bg-orange-700 hover:bg-orange-600 text-white rounded-lg text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 shadow-sm">
+                            <span>Pokaż działobitnie w Osieczanach</span>
+                        </button>
+                    </div>
+
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+                        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-600">Zidentyfikowane jednostki artylerii w pasie Osieczany – Dobczyce</div>
+                        <div class="text-[10.5px] text-slate-600 italic leading-snug">
+                            W dostępnych cyfrowo aktach nie zachował się rozkaz wskazujący imiennie numer konkretnej baterii w Osieczanach – poniżej podział na hipotezy.
+                        </div>
+                        <div class="space-y-1.5 text-[11px]">
+                            <div class="p-2 bg-white rounded-lg border border-orange-200">
+                                <div class="font-bold text-slate-900">c. i k. 32. Pułk Armat Polowych (Lwów)</div>
+                                <div class="text-slate-600">Hipoteza główna · 11. Dywizja Piechoty / XI Korpus · armaty polowe 8 cm wz. 1905.</div>
+                            </div>
+                            <div class="p-2 bg-white rounded-lg border border-orange-200">
+                                <div class="font-bold text-slate-900">c. i k. 11. Pułk Haubic Polowych (Lwów)</div>
+                                <div class="text-slate-600">Hipoteza główna · XI Korpus (wsparcie 11. i 30. Dywizji Piechoty) · haubice 10 cm wz. 1899.</div>
+                            </div>
+                            <div class="p-2 bg-white rounded-lg border border-orange-200">
+                                <div class="font-bold text-slate-900">c.k. 44. Dywizjon Armat i 44. Dywizjon Haubic Obrony Krajowej (Praga)</div>
+                                <div class="text-slate-600">Hipoteza główna · 44. Dywizja Piechoty Obrony Krajowej / XIV Korpus (wsparcie 88. Brygady Strzelców Krajowych pod Zasaniem).</div>
+                            </div>
+                            <div class="p-2 bg-white rounded-lg border border-slate-200">
+                                <div class="font-bold text-slate-900">c. i k. 41. Pułk Armat Polowych i I Dywizjon 14. Pułku Haubic</div>
+                                <div class="text-slate-600">Hipoteza poboczna · 8. Dywizja Piechoty / Grupa Operacyjna Josefa Rotha.</div>
+                            </div>
+                            <div class="p-2 bg-white rounded-lg border border-slate-200">
+                                <div class="font-bold text-slate-900">c. i k. 42. Pułk Armat Polowych i II Dywizjon 14. Pułku Haubic</div>
+                                <div class="text-slate-600">Brygada artylerii Sellnera · 3. Dywizja Piechoty / XIV Korpus.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 3: MIEJSCA -->
+                <div id="tab-points" class="tab-panel hidden space-y-2">
+                    <input id="pointSearch" type="text" placeholder="Szukaj: Borzęta, Słona Woda, Burletka, Zasań, Dziekanowice..." class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-slate-50">
+                    <div class="text-[10px] text-slate-500 px-1">Kliknij dowolny punkt, aby wyśrodkować mapę i przeczytać pełny opis jednostek.</div>
+                    <div id="pointsList" class="space-y-1.5 max-h-[58vh] overflow-y-auto custom-scroll pr-1"></div>
+                </div>
+
+                <!-- TAB 4: PEŁNA CHRONOLOGIA -->
+                <div id="tab-timeline" class="tab-panel hidden space-y-2 text-xs">
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Pełna chronologia walk (21 XI – koniec XII 1914)</div>
+
+                    <div data-timeline-phase="p1" class="timeline-step-card p-3 rounded-xl border border-blue-200 bg-blue-50/70 hover:bg-blue-100 cursor-pointer transition-all">
+                        <div class="flex items-center justify-between gap-1">
+                            <span class="font-bold text-blue-900 text-xs">1. 21–22 XI: Przesłona kawalerii pod Myślenicami</span>
+                            <span class="text-[10px] bg-blue-200 text-blue-800 px-1.5 py-0.5 rounded font-bold shrink-0">Pokaż ▶</span>
+                        </div>
+                        <div class="text-[11px] text-slate-600 mt-1">21 XI o 13:30 do Myślenic wkracza c. i k. 6. Dywizja Kawalerii. 22 XI zgrupowanie kawalerii FML Ljubičicia tworzy przesłonę: 11. Dywizja Kawalerii w Suchej, 6. DK w Myślenicach, 10. DK na zachód od Rajbrotu.</div>
+                    </div>
+
+                    <div data-timeline-phase="p2" class="timeline-step-card p-3 rounded-xl border border-amber-200 bg-amber-50/60 hover:bg-amber-100 cursor-pointer transition-all">
+                        <div class="flex items-center justify-between gap-1">
+                            <span class="font-bold text-amber-950 text-xs">2. 25–27 XI: Odwrót za Rabę i wejście Rosjan</span>
+                            <span class="text-[10px] bg-amber-200 text-amber-900 px-1.5 py-0.5 rounded font-bold shrink-0">Pokaż ▶</span>
+                        </div>
+                        <div class="text-[11px] text-slate-600 mt-1">XI Korpus i 10. Dywizja Kawalerii cofają się za Rabę pod Dobczycami na linię Wieliczka – Dobczyce – Siepraw. 27 XI dziennik AOK ppłk. Schneller'a odnotowuje wejście 19. Dywizji Piechoty i 41. Dywizji Honwedu.</div>
+                    </div>
+
+                    <div data-timeline-phase="p3" class="timeline-step-card p-3 rounded-xl border border-red-200 bg-red-50/60 hover:bg-red-100 cursor-pointer transition-all">
+                        <div class="flex items-center justify-between gap-1">
+                            <span class="font-bold text-red-950 text-xs">3. 28–30 XI: Pożary Dolnej Wsi, front LIR 29 i 88. BSK</span>
+                            <span class="text-[10px] bg-red-200 text-red-900 px-1.5 py-0.5 rounded font-bold shrink-0">Pokaż ▶</span>
+                        </div>
+                        <div class="text-[11px] text-slate-600 mt-1">Rosyjski IX Korpus (42. DP gen.-lejtn. Jelszyna) zajmuje Dobczyce, Droginię, Osieczany i Trupielec; ostrzał podpala Dolną Wieś. Na froncie stają c.k. 29. Pułk OK i c. i k. 35. Pułk Piechoty, 29 XI pod Zasaniem wchodzi c.k. 88. Brygada Strzelców Krajowych, a 30 XI w Mszanie Dolnej wyładowuje się XIV Korpus (GO Josefa Rotha).</div>
+                    </div>
+
+                    <div data-timeline-phase="p4" class="timeline-step-card p-3 rounded-xl border border-emerald-200 bg-emerald-50/60 hover:bg-emerald-100 cursor-pointer transition-all">
+                        <div class="flex items-center justify-between gap-1">
+                            <span class="font-bold text-emerald-950 text-xs">4. 1–5 XII: Ranny gen. Lukas, boje o Burletkę i Trupielec</span>
+                            <span class="text-[10px] bg-emerald-200 text-emerald-900 px-1.5 py-0.5 rounded font-bold shrink-0">Pokaż ▶</span>
+                        </div>
+                        <div class="text-[11px] text-slate-600 mt-1">1 XII ranny pod Myślenicami dowódca 19. DP FML Karl von Lukas; rusza kontratak z linii Osieczany – Krowia Góra – Grodzisko przy ogniu działobitni nad Osieczanami. 2–4 XII boje wręcz na bagnety (11. DP, 88. BSK, 2. Pułk Strzelców Krajowych, 214. Baon Landszturmu). 5 XII przełamanie Trupielca i zwinięcie baterii nad Osieczanami.</div>
+                    </div>
+
+                    <div data-timeline-phase="p6" class="timeline-step-card p-3 rounded-xl border border-purple-200 bg-purple-50/60 hover:bg-purple-100 cursor-pointer transition-all">
+                        <div class="flex items-center justify-between gap-1">
+                            <span class="font-bold text-purple-950 text-xs">5. 6–12 XII: Walki pod Sieprawiem i pościg za Dunajec</span>
+                            <span class="text-[10px] bg-purple-200 text-purple-900 px-1.5 py-0.5 rounded font-bold shrink-0">Pokaż ▶</span>
+                        </div>
+                        <div class="text-[11px] text-slate-600 mt-1">6–8 XII walki na wschód od Sieprawia, pod Czechówką i Świątnikami Górnymi; 88. BSK, 3. i 8. DP nacierają na Łapanów. 9 XII komunikat o ogniu artylerii nad Rabą (Dobczyce – Wieliczka). 12 XII po przełamaniu pod Limanową 4. Armia (w tym XVII Korpus z LIR 29) rusza w pościg ku Dunajcowi.</div>
+                    </div>
+
+                    <div class="p-3 rounded-xl border border-slate-200 bg-slate-50">
+                        <div class="font-bold text-slate-800 text-xs">Połowa – koniec XII 1914: Zaplecze, Okocim i szpitale polowe</div>
+                        <div class="text-[11px] text-slate-600 mt-1">Rejon Myślenic i Drogini przechodzi na zaplecze frontu; kwatera główna przenosi się z Myślenic do zamku w Okocimiu koło Brzeska. W szpitalach polowych umierają ranni (w tym żołnierze pruskiego 218. Rezerwowego Pułku Piechoty z 47. Dywizji Rezerwowej, pochowani w Drogini). W styczniu 1915 r. przez Myślenice przechodzi I Brygada Legionów (pamiętnik Felicjana Sławoja Składkowskiego).</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sidebar Footer -->
+            <div class="p-2 bg-slate-50 border-t border-slate-200 text-[10px] text-slate-500 flex items-center justify-between shrink-0 font-mono">
+                <span id="cursorCoords">49.86500° N, 20.00500° E</span>
+                <button id="bottomCollapseBtn" class="px-2 py-0.5 rounded bg-slate-200 hover:bg-slate-300 text-slate-700 font-sans font-semibold transition-colors">
+                    Zwiń ◄
+                </button>
+            </div>
+        </aside>
+
+        <!-- Map Viewport -->
+        <main class="flex-1 relative h-full w-full">
+            <div id="map"></div>
+
+            <!-- Pływający przycisk rozwijania menu -->
+            <button id="floatingOpenSidebarBtn" class="hidden absolute top-3 left-3 z-[450] bg-slate-900/90 hover:bg-slate-800 text-white px-3 py-1.5 rounded-xl shadow-xl border border-slate-700 flex items-center gap-2 text-xs font-semibold transition-all">
+                <span>►</span>
+                <span>Menu</span>
+            </button>
+
+            <!-- Pływający pasek aktualnego widoku -->
+            <div id="activeViewBanner" class="absolute top-12 sm:top-3 left-1/2 -translate-x-1/2 z-[410] bg-slate-950 text-white px-3.5 py-1.5 rounded-full shadow-2xl border border-slate-700 flex items-center gap-2 max-w-[92vw] text-[11px]">
+                <span class="w-2.5 h-2.5 rounded-full bg-blue-400 shrink-0"></span>
+                <span id="activeViewText" class="font-bold truncate text-slate-100">Przegląd linii frontu (przełom XI/XII 1914)</span>
+                <button id="bannerClearBtn" class="ml-1 px-2.5 py-0.5 rounded-full bg-slate-800 hover:bg-slate-700 text-[10px] font-semibold text-slate-200 shrink-0 transition-colors border border-slate-700">
+                    Wyczyść
+                </button>
+                <button id="bannerShowAllBtn" class="px-2.5 py-0.5 rounded-full bg-blue-600 hover:bg-blue-500 text-[10px] font-bold text-white shrink-0 transition-colors shadow-sm">
+                    Cały front
+                </button>
+            </div>
+
+            <!-- Pasek fazowy na dole ekranu - NAPRAWIONY KONTRAST (SOLIDNE CIEMNE TŁO) -->
+            <div class="phase-dock absolute bottom-3 left-1/2 -translate-x-1/2 z-[400] px-2.5 py-2 rounded-2xl flex items-center gap-2 max-w-[96vw] overflow-x-auto text-[11px] sm:text-xs">
+                <button data-phase="overview" class="phase-btn phase-btn-active px-3 py-1.5 rounded-xl shrink-0 transition-all">
+                    Przegląd frontu
+                </button>
+                <span class="text-slate-600 font-bold select-none shrink-0">|</span>
+                <button data-phase="p1" class="phase-btn phase-btn-inactive px-3 py-1.5 rounded-xl font-semibold shrink-0 transition-all">
+                    1. Kawaleria (21–24 XI)
+                </button>
+                <button data-phase="p2" class="phase-btn phase-btn-inactive px-3 py-1.5 rounded-xl font-semibold shrink-0 transition-all">
+                    2. Dobczyce (25–27 XI)
+                </button>
+                <button data-phase="p3" class="phase-btn phase-btn-inactive px-3 py-1.5 rounded-xl font-semibold shrink-0 transition-all">
+                    3. Pożary i front (28–30 XI)
+                </button>
+                <button data-phase="p4" class="phase-btn phase-btn-inactive px-3 py-1.5 rounded-xl font-semibold shrink-0 transition-all">
+                    4. Kontratak (1–5 XII)
+                </button>
+                <button data-phase="p6" class="phase-btn phase-btn-inactive px-3 py-1.5 rounded-xl font-semibold shrink-0 transition-all">
+                    5. Pościg (6–12 XII)
+                </button>
+            </div>
+
+            <!-- Legenda -->
+            <div class="hidden md:flex flex-col gap-1.5 absolute bottom-16 right-3 z-[400] bg-white/95 backdrop-blur-sm px-3 py-2.5 rounded-xl shadow-lg border border-slate-200 text-[11px] max-w-[270px]">
+                <div class="font-bold text-slate-900 border-b border-slate-200 pb-1">Legenda wojskowa (XI–XII 1914)</div>
+                <div class="flex items-center gap-2">
+                    <span class="w-4 h-1.5 bg-blue-700 rounded-full inline-block shrink-0"></span>
+                    <span class="text-slate-800">c.k. 29. Pułk Piechoty OK „Budziejowice”</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="w-4 h-1.5 bg-indigo-600 rounded-full inline-block shrink-0"></span>
+                    <span class="text-slate-800">c. i k. 35. Pułk Piechoty (Pilzno)</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="w-4 h-1.5 bg-sky-600 rounded-full inline-block shrink-0"></span>
+                    <span class="text-slate-800">11. DP, 88. Bryg. Strz. Kraj., GO Rotha</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="w-4 h-1.5 bg-red-700 rounded-full inline-block shrink-0"></span>
+                    <span class="text-slate-800">Rosyjski IX Korpus (42. Dywizja Piechoty)</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="text-amber-600 font-bold text-xs leading-none shrink-0">➤</span>
+                    <span class="text-slate-700">Ruchome strzałki = kierunek marszu i ognia</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="text-purple-600 font-bold text-xs leading-none shrink-0">➤</span>
+                    <span class="text-slate-700">Pościg 4. Armii ku Dunajcowi</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="w-3 h-3 rounded-sm bg-emerald-600/30 border border-emerald-700 inline-block shrink-0"></span>
+                    <span class="text-slate-700">Leśne pasy zachowanych okopów</span>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+    <script>
+        // Inicjalizacja mapy
+        const map = L.map('map', {
+            center: [49.865, 20.005],
+            zoom: 12,
+            zoomControl: false
+        });
+        L.control.zoom({ position: 'topright' }).addTo(map);
+
+        // Podkłady
+        const baseLayers = {
+            topo: L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+                maxZoom: 17,
+                attribution: '&copy; OpenTopoMap'
+            }),
+            light: L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+                maxZoom: 19,
+                attribution: '&copy; CARTO'
+            }),
+            sat: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+                maxZoom: 18,
+                attribution: '&copy; Esri'
+            }),
+            osm: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '&copy; OpenStreetMap'
+            })
+        };
+        let currentBaseLayer = baseLayers.topo.addTo(map);
+
+        // =========================================================================
+        // FABRYKA IKONEK SVG (ZAMIAST OKRĄGŁYCH KÓŁEK) I RUCHOMYCH STRZAŁEK
+        // =========================================================================
+        const svgGlyphs = {
+            dworek: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z"/></svg>`,
+            art: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="6"/><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>`,
+            fire: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 2.2c.4 2.7-1.1 4.6-2.5 6.2-1.4 1.6-2.7 3.1-2.5 5.4.1 1.3.8 2.4 1.8 3.1-.4-1.3-.1-2.8 1-3.8.6 1.5 1.9 2.3 1.9 4.1 0 1.4-.9 2.6-2.2 3.2 4.3-.3 7.5-3.6 7.5-7.8 0-4.3-2.5-7.9-5-10.4zM9.2 19.6c-2.2-.9-3.7-3-3.7-5.5 0-2.1 1-3.9 2.3-5.3-.5 2 .2 3.5 1.3 4.6-.4 1.2-.2 2.7.5 3.8.5.9.3 1.9-.4 2.4z"/></svg>`,
+            lir29: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20L20 4"/><path d="M15 4h5v5"/><path d="M20 20L4 4"/><path d="M9 4H4v5"/></svg>`,
+            ir35: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8.2-8 9.5-4.5-1.3-8-4.5-8-9.5V6l8-3z"/><path d="M12 8v8M9 11h6" stroke-linecap="round"/></svg>`,
+            cavalry: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3v18"/><path d="M5 4h14l-3.5 4.5L19 13H5" fill="currentColor" fill-opacity="0.35"/></svg>`,
+            hq: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V9l7-4 7 4v12"/><path d="M9 21v-6h6v6"/></svg>`,
+            ru: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16"/><path d="M6 20V8h3v3h2V8h2v3h2V8h3v12"/><path d="M10 20v-5h4v5"/></svg>`,
+            mountain: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19l6.5-11L14 15l2.5-4L21 19H3z"/></svg>`,
+            cemetery: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 4v16"/><path d="M7 9h10"/></svg>`,
+            river: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 9c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/><path d="M3 15c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/></svg>`,
+            chronicle: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h12a3 3 0 0 1 3 3v11H7a3 3 0 0 0-3 3V5z"/><path d="M8 9h7M8 13h5"/></svg>`
+        };
+
+        const pinThemes = {
+            dworek:    { bg: '#b45309', glyph: 'dworek',    size: 'lg' },
+            art:       { bg: '#ea580c', glyph: 'art',       size: 'md' },
+            artRu:     { bg: '#991b1b', glyph: 'art',       size: 'sm' },
+            fire:      { bg: '#dc2626', glyph: 'fire',      size: 'md' },
+            lir29:     { bg: '#1d4ed8', glyph: 'lir29',     size: 'md' },
+            ir35:      { bg: '#4f46e5', glyph: 'ir35',      size: 'md' },
+            cavalry:   { bg: '#0284c7', glyph: 'cavalry',   size: 'md' },
+            hq:        { bg: '#1e3a8a', glyph: 'hq',        size: 'md' },
+            ru:        { bg: '#b91c1c', glyph: 'ru',        size: 'md' },
+            mountain:  { bg: '#0369a1', glyph: 'mountain',  size: 'md' },
+            cemetery:  { bg: '#475569', glyph: 'cemetery',  size: 'md' },
+            river:     { bg: '#0891b2', glyph: 'river',     size: 'md' },
+            chronicle: { bg: '#64748b', glyph: 'chronicle', size: 'sm' }
+        };
+
+        function createMapIcon(themeKey, pulseClass = '') {
+            const cfg = pinThemes[themeKey] || pinThemes.lir29;
+            const px = cfg.size === 'lg' ? 34 : (cfg.size === 'sm' ? 25 : 30);
+            const sizeCls = cfg.size === 'lg' ? 'pin-badge-lg' : (cfg.size === 'sm' ? 'pin-badge-sm' : '');
+            return L.divIcon({
+                className: 'map-pin-icon',
+                html: `<div class="pin-badge ${sizeCls} ${pulseClass}" style="background:${cfg.bg};">${svgGlyphs[cfg.glyph]}</div>`,
+                iconSize: [px, px],
+                iconAnchor: [px / 2, px / 2],
+                popupAnchor: [0, -(px / 2) - 4]
+            });
+        }
+
+        const animatedArrowTracks = [];
+
+        function getSpeedForClass(cls) {
+            if (!cls) return 0.24;
+            if (cls.includes('artillery-fire')) return 0.42;
+            if (cls.includes('artillery-austria')) return 0.36;
+            if (cls.includes('counterattack')) return 0.28;
+            if (cls.includes('ru-advance')) return 0.25;
+            if (cls.includes('pursuit')) return 0.22;
+            if (cls.includes('retreat')) return 0.20;
+            return 0.24;
+        }
+
+        function sampleTrackAt(track, t) {
+            const targetDist = Math.max(0, Math.min(1, t)) * track.totalLen;
+            const segs = track.segments;
+            for (let i = 0; i < segs.length; i++) {
+                const seg = segs[i];
+                if (targetDist <= seg.cumEnd || i === segs.length - 1) {
+                    const u = seg.len > 0 ? Math.max(0, Math.min(1, (targetDist - seg.cumStart) / seg.len)) : 0;
+                    const x = seg.p0.x + seg.dx * u;
+                    const y = seg.p0.y + seg.dy * u;
+                    return {
+                        latlng: L.CRS.EPSG3857.unproject(L.point(x, y)),
+                        angle: seg.angle
+                    };
+                }
+            }
+            const lastSeg = segs[segs.length - 1];
+            return {
+                latlng: L.CRS.EPSG3857.unproject(lastSeg.p1),
+                angle: lastSeg.angle
+            };
+        }
+
+        function computeBackedOffTerminal(points, backOffPx = 22) {
+            const z = map.getZoom();
+            const screenPts = points.map(pt => map.project(L.latLng(pt[0], pt[1]), z));
+            let totalPx = 0;
+            for (let i = 1; i < screenPts.length; i++) {
+                totalPx += screenPts[i - 1].distanceTo(screenPts[i]);
+            }
+
+            const effectiveBackOff = totalPx < 36 ? totalPx * 0.45 : Math.min(backOffPx, totalPx * 0.38);
+            let remaining = effectiveBackOff;
+
+            for (let i = screenPts.length - 1; i >= 1; i--) {
+                const pStart = screenPts[i - 1];
+                const pEnd = screenPts[i];
+                const segPx = pStart.distanceTo(pEnd);
+                if (segPx === 0) continue;
+
+                const dx = pEnd.x - pStart.x;
+                const dy = pEnd.y - pStart.y;
+                const angle = Math.atan2(dy, dx) * (180 / Math.PI);
+
+                if (remaining <= segPx || i === 1) {
+                    const distFromEnd = Math.min(remaining, segPx * 0.85);
+                    const ratio = distFromEnd / segPx;
+                    const tipScreen = L.point(pEnd.x - dx * ratio, pEnd.y - dy * ratio);
+                    return {
+                        latlng: map.unproject(tipScreen, z),
+                        angle
+                    };
+                }
+                remaining -= segPx;
+            }
+
+            const last = points[points.length - 1];
+            return { latlng: L.latLng(last[0], last[1]), angle: 0 };
+        }
+
+        function updateAllTerminalArrows() {
+            animatedArrowTracks.forEach(track => {
+                if (!track.terminalMarker) return;
+                const pos = computeBackedOffTerminal(track.points, track.terminalBackOff);
+                track.terminalMarker.setLatLng(pos.latlng);
+                track.terminalAngle = pos.angle;
+                const el = track.terminalMarker.getElement();
+                if (el && el.firstElementChild) {
+                    el.firstElementChild.style.transform = `rotate(${pos.angle.toFixed(1)}deg)`;
+                }
+            });
+        }
+
+        function addAnimatedArrowLine(points, lineOptions, tooltipText, tooltipClass, targetLayer, arrowColor, opts = {}) {
+            const styledOptions = Object.assign({}, lineOptions, {
+                opacity: lineOptions.opacity !== undefined ? Math.min(lineOptions.opacity, 0.78) : 0.75
+            });
+            const poly = L.polyline(points, styledOptions);
+            if (tooltipText) {
+                poly.bindTooltip(tooltipText, { className: tooltipClass || 'tactical-tooltip', sticky: true });
+            }
+            poly.addTo(targetLayer);
+
+            if (points.length < 2) return poly;
+
+            const fill = arrowColor || lineOptions.color || '#2563eb';
+            const projected = points.map(pt => L.CRS.EPSG3857.project(L.latLng(pt[0], pt[1])));
+            const segments = [];
+            let totalLen = 0;
+
+            for (let i = 0; i < projected.length - 1; i++) {
+                const p0 = projected[i];
+                const p1 = projected[i + 1];
+                const dx = p1.x - p0.x;
+                const dy = p1.y - p0.y;
+                const len = Math.hypot(dx, dy);
+                if (len <= 0) continue;
+                const angle = Math.atan2(-dy, dx) * (180 / Math.PI);
+                segments.push({ p0, p1, dx, dy, len, cumStart: totalLen, cumEnd: totalLen + len, angle });
+                totalLen += len;
+            }
+
+            if (segments.length === 0 || totalLen <= 0) return poly;
+
+            const approxMeters = totalLen * 0.645;
+            const arrowCount = opts.arrowCount || (
+                approxMeters < 2200 ? 2 :
+                approxMeters < 5500 ? 3 :
+                approxMeters < 11000 ? 4 : 5
+            );
+            const speed = opts.speed || getSpeedForClass(lineOptions.className);
+            const terminalBackOff = opts.terminalBackOff !== undefined ? opts.terminalBackOff : 22;
+
+            const track = {
+                points,
+                segments,
+                totalLen,
+                targetLayer,
+                speed,
+                terminalBackOff,
+                terminalAngle: segments[segments.length - 1].angle,
+                movingArrows: [],
+                terminalMarker: null
+            };
+
+            for (let i = 0; i < arrowCount; i++) {
+                const phaseOffset = i / arrowCount;
+                const initialSample = sampleTrackAt(track, phaseOffset);
+                const movingIcon = L.divIcon({
+                    className: 'arrow-head-icon',
+                    html: `
+                        <div class="moving-arrow-wrap" style="transform: rotate(${initialSample.angle.toFixed(1)}deg);">
+                            <svg width="19" height="19" viewBox="0 0 24 24">
+                                <path d="M3 4 L21 12 L3 20 L8.5 12 Z" fill="${fill}" stroke="#ffffff" stroke-width="2.3" stroke-linejoin="round"/>
+                            </svg>
+                        </div>
+                    `,
+                    iconSize: [20, 20],
+                    iconAnchor: [10, 10]
+                });
+                const m = L.marker(initialSample.latlng, {
+                    icon: movingIcon,
+                    interactive: false,
+                    keyboard: false,
+                    zIndexOffset: -40
+                }).addTo(targetLayer);
+
+                track.movingArrows.push({ marker: m, offset: phaseOffset });
+            }
+
+            const termPos = computeBackedOffTerminal(points, terminalBackOff);
+            track.terminalAngle = termPos.angle;
+            const termIcon = L.divIcon({
+                className: 'arrow-head-icon',
+                html: `
+                    <div class="arrow-head-wrap" style="transform: rotate(${termPos.angle.toFixed(1)}deg);">
+                        <svg width="23" height="23" viewBox="0 0 24 24">
+                            <path d="M3 4 L21 12 L3 20 L8.5 12 Z" fill="${fill}" stroke="#ffffff" stroke-width="2.2" stroke-linejoin="round"/>
+                        </svg>
+                    </div>
+                `,
+                iconSize: [24, 24],
+                iconAnchor: [12, 12]
+            });
+            track.terminalMarker = L.marker(termPos.latlng, {
+                icon: termIcon,
+                interactive: false,
+                keyboard: false,
+                zIndexOffset: -20
+            }).addTo(targetLayer);
+
+            animatedArrowTracks.push(track);
+            return poly;
+        }
+
+        function animateMovingArrows(nowMs) {
+            const tSec = nowMs / 1000;
+            for (let i = 0; i < animatedArrowTracks.length; i++) {
+                const track = animatedArrowTracks[i];
+                if (!map.hasLayer(track.targetLayer)) continue;
+
+                if (track.terminalMarker) {
+                    const tEl = track.terminalMarker.getElement();
+                    if (tEl && tEl.firstElementChild) {
+                        tEl.firstElementChild.style.transform = `rotate(${track.terminalAngle.toFixed(1)}deg)`;
+                    }
+                }
+
+                for (let j = 0; j < track.movingArrows.length; j++) {
+                    const item = track.movingArrows[j];
+                    const progress = (tSec * track.speed + item.offset) % 1;
+                    const sample = sampleTrackAt(track, progress);
+                    item.marker.setLatLng(sample.latlng);
+
+                    const el = item.marker.getElement();
+                    if (el && el.firstElementChild) {
+                        let op = 1;
+                        if (progress < 0.08) op = progress / 0.08;
+                        else if (progress > 0.88) op = (1 - progress) / 0.12;
+                        el.firstElementChild.style.transform = `rotate(${sample.angle.toFixed(1)}deg)`;
+                        el.firstElementChild.style.opacity = op.toFixed(2);
+                    }
+                }
+            }
+            requestAnimationFrame(animateMovingArrows);
+        }
+
+        map.on('zoomend', updateAllTerminalArrows);
+        requestAnimationFrame(animateMovingArrows);
+
+        // =========================================================================
+        // DEFINICJA WARSTW
+        // =========================================================================
+        const layers = {
+            cavalryArrival: L.layerGroup(),
+            dobczyceAdvance: L.layerGroup(),
+            dolnaWiesFire: L.layerGroup(),
+            westBank: L.layerGroup(),
+            ir35Sector: L.layerGroup(),
+            stojowiceFire: L.layerGroup(),
+            artillery: L.layerGroup(),
+            counterAttack: L.layerGroup(),
+            ruFront: L.layerGroup(),
+            pursuitRoutes: L.layerGroup(),
+            trenchRelics: L.layerGroup(),
+            historicalRiver: L.layerGroup(),
+            cemeteries: L.layerGroup(),
+            singleNodeLayer: L.layerGroup().addTo(map)
+        };
+
+        const allTacticalKeys = [
+            'cavalryArrival', 'dobczyceAdvance', 'dolnaWiesFire', 'westBank',
+            'ir35Sector', 'stojowiceFire', 'artillery', 'counterAttack',
+            'ruFront', 'pursuitRoutes', 'trenchRelics', 'historicalRiver', 'cemeteries'
+        ];
+
+        const layerMeta = {
+            cavalryArrival: {
+                title: 'Przesłona c. i k. 6. Dywizji Kawalerii w Myślenicach (21–24 XI)',
+                short: '6. Dyw. Kawalerii',
+                bounds: [[49.805, 19.918], [49.852, 19.985]],
+                nodes: ['myslenice-rynek', 'most-ulanow', 'uklejna']
+            },
+            dobczyceAdvance: {
+                title: 'Natarcie rosyjskiego IX Korpusu i zajęcie Dobczyc (25–27 XI)',
+                short: 'Marsz IX Korpusu',
+                bounds: [[49.842, 19.980], [49.912, 20.205]],
+                nodes: ['dobczyce-miasto', 'dziekanowice', 'stojowice']
+            },
+            dolnaWiesFire: {
+                title: 'Ostrzał i pożary Dolnej Wsi (Dolnego Przedmieścia, 28–30 XI)',
+                short: 'Pożary Dolnej Wsi',
+                bounds: [[49.832, 19.944], [49.868, 20.026]],
+                nodes: ['dolna-wies', 'most-ulanow']
+            },
+            westBank: {
+                title: 'c.k. 29. Pułk Piechoty Obrony Krajowej „Budziejowice” – 3 bataliony (~5 km)',
+                short: 'c.k. LIR 29',
+                bounds: [[49.834, 19.950], [49.898, 20.022]],
+                nodes: ['borzeta-397', 'borzeta-baon2', 'slona-woda-baon3', 'dworek-zakliczyn', 'most-ulanow', 'dolna-wies']
+            },
+            ir35Sector: {
+                title: 'c. i k. 35. Pułk Piechoty z Pilzna: Zakliczyn – Czechówka – Siepraw – Piasna Górka',
+                short: 'c. i k. IR 35',
+                bounds: [[49.882, 19.952], [49.940, 20.055]],
+                nodes: ['czechowka', 'siepraw', 'piasna-gorka', 'dworek-zakliczyn', 'stojowice']
+            },
+            stojowiceFire: {
+                title: 'Ostrzał Stojowic z Dworku Kopffów w Zakliczynie (49.89378, 20.00544)',
+                short: 'Ostrzał Stojowic',
+                bounds: [[49.884, 19.998], [49.899, 20.055]],
+                nodes: ['dworek-zakliczyn', 'stojowice']
+            },
+            artillery: {
+                title: 'Działobitnie artylerii nad Osieczanami (1–5 XII)',
+                short: 'Działa Osieczany',
+                bounds: [[49.814, 19.982], [49.852, 20.072]],
+                nodes: ['artyleria-osieczany', 'burletka', 'trupielec', 'przelecz-zasan']
+            },
+            counterAttack: {
+                title: 'Kontratak: c. i k. 11. DP, c.k. 88. Bryg. Strz. Krajowych i GO gen. Josefa Rotha (1–6 XII)',
+                short: 'Kontratak 1–6 XII',
+                bounds: [[49.772, 19.980], [49.862, 20.142]],
+                nodes: ['krowia-gora', 'burletka', 'trupielec', 'przelecz-zasan', 'wisniowa-roth', 'artyleria-osieczany']
+            },
+            ruFront: {
+                title: 'Pozycje rosyjskiej 42. Dywizji Piechoty (IX Korpus gen. Szczerbaczowa)',
+                short: 'Rosyjska 42. DP',
+                bounds: [[49.825, 19.998], [49.894, 20.105]],
+                nodes: ['stok-przed-borzeta', 'trupielec', 'stojowice', 'dobczyce-miasto', 'wzgorze-360']
+            },
+            pursuitRoutes: {
+                title: 'Pościg 4. Armii austro-węgierskiej znad Raby ku Dunajcowi (6–12 XII)',
+                short: 'Pościg ku Dunajcowi',
+                bounds: [[49.715, 19.975], [49.915, 20.430]],
+                nodes: ['dobczyce-miasto', 'wisniowa-roth']
+            },
+            trenchRelics: {
+                title: 'Leśne strefy zachowanych reliktów okopów z 1914 r. (ISOK / obserwacje terenowe)',
+                short: 'Relikty okopów',
+                bounds: [[49.823, 19.972], [49.910, 20.068]],
+                nodes: ['borzeta-397', 'slona-woda-baon3', 'trupielec', 'czechowka']
+            },
+            historicalRiver: {
+                title: 'Historyczne koryto Raby i zatopiona Stara Droginia (sprzed 1986 r.)',
+                short: 'Stara Raba',
+                bounds: [[49.830, 19.930], [49.885, 20.102]],
+                nodes: ['stara-droginia', 'most-ulanow']
+            },
+            cemeteries: {
+                title: 'Cmentarz Wojenny nr 371 w Drogini i nr 372 w Myślenicach (Szubienna Góra)',
+                short: 'Cmentarze 371 i 372',
+                bounds: [[49.840, 19.920], [49.852, 20.016]],
+                nodes: ['cmentarz-droginia', 'cmentarz-szubienna']
+            }
+        };
+
+        let pinnedNodeIds = [];
+
+        function updateActiveBanner(text) {
+            document.getElementById('activeViewText').textContent = text;
+        }
+
+        function clearPhaseHighlight() {
+            document.querySelectorAll('.phase-btn').forEach(b => {
+                b.className = 'phase-btn phase-btn-inactive px-3 py-1.5 rounded-xl font-semibold shrink-0 transition-all';
+            });
+            document.querySelectorAll('.timeline-step-card').forEach(c => {
+                c.classList.remove('border-blue-500', 'bg-blue-100/90', 'ring-2', 'ring-blue-400');
+            });
+        }
+
+        function syncUIWithActiveLayers(customBannerText = null) {
+            const activeKeys = allTacticalKeys.filter(k => map.hasLayer(layers[k]));
+
+            allTacticalKeys.forEach(key => {
+                const isVisible = map.hasLayer(layers[key]);
+                const cb = document.querySelector(`.layer-toggle[data-layer="${key}"]`);
+                const card = document.querySelector(`.layer-card[data-card="${key}"]`);
+                if (cb) cb.checked = isVisible;
+                if (card) {
+                    if (isVisible) card.classList.add('layer-card-active');
+                    else card.classList.remove('layer-card-active');
+                }
+            });
+
+            const badge = document.getElementById('selectedCountBadge');
+            if (badge) {
+                if (activeKeys.length === 0) badge.textContent = '0 aktywnych';
+                else if (activeKeys.length === 1) badge.textContent = '1 aktywna';
+                else if (activeKeys.length >= 2 && activeKeys.length <= 4) badge.textContent = `${activeKeys.length} aktywne`;
+                else badge.textContent = `${activeKeys.length} aktywnych`;
+            }
+
+            const nodeSet = new Set(pinnedNodeIds);
+            activeKeys.forEach(k => {
+                (layerMeta[k]?.nodes || []).forEach(id => nodeSet.add(id));
+            });
+
+            layers.singleNodeLayer.clearLayers();
+            nodeSet.forEach(id => {
+                const ref = markerRefs.find(r => r.data.id === id);
+                if (ref) ref.marker.addTo(layers.singleNodeLayer);
+            });
+
+            updateAllTerminalArrows();
+
+            if (customBannerText) {
+                updateActiveBanner(customBannerText);
+            } else if (activeKeys.length === 0) {
+                if (pinnedNodeIds.length === 1) {
+                    const ref = markerRefs.find(r => r.data.id === pinnedNodeIds[0]);
+                    updateActiveBanner(ref ? ref.data.name : 'Wybrany punkt');
+                } else {
+                    updateActiveBanner('Mapa czysta – wybierz warstwy lub etap');
+                }
+            } else if (activeKeys.length === 1) {
+                updateActiveBanner(layerMeta[activeKeys[0]].title);
+            } else if (activeKeys.length <= 3) {
+                const names = activeKeys.map(k => layerMeta[k].short).join(' + ');
+                updateActiveBanner(`Wybrane (${activeKeys.length}): ${names}`);
+            } else {
+                updateActiveBanner(`Wybrane warstwy: ${activeKeys.length}`);
+            }
+        }
+
+        function hideAllLayers() {
+            allTacticalKeys.forEach(key => {
+                if (map.hasLayer(layers[key])) map.removeLayer(layers[key]);
+            });
+            pinnedNodeIds = [];
+            layers.singleNodeLayer.clearLayers();
+            map.closePopup();
+        }
+
+        function showOnlyLayer(layerKey, customTitle = null) {
+            hideAllLayers();
+            clearPhaseHighlight();
+            map.addLayer(layers[layerKey]);
+            syncUIWithActiveLayers(customTitle);
+
+            const meta = layerMeta[layerKey];
+            if (meta && meta.bounds) {
+                map.flyToBounds(meta.bounds, { padding: [55, 55], duration: 0.75, maxZoom: 15 });
+            }
+        }
+
+        // =========================================================================
+        // 1. PRZESŁONA 6. DYWIZJI KAWALERII (21–24 XI)
+        // =========================================================================
+        addAnimatedArrowLine(
+            [[49.8150, 19.9210], [49.8240, 19.9295], [49.8295, 19.9355], [49.8334, 19.9408]],
+            { color: '#2563eb', weight: 4.5, opacity: 0.78, className: 'anim-cavalry-march' },
+            "Marsz c. i k. 6. Dywizji Kawalerii (FML Oskar Wittmann / GM Otto Schwer) ➔ Myślenice (21 XI, 13:30)",
+            'tactical-tooltip',
+            layers.cavalryArrival,
+            '#2563eb'
+        );
+
+        [
+            {
+                path: [[49.8334, 19.9408], [49.83755, 19.97206]],
+                tip: "Wysunięcie patrolu ułanów na most w Osieczanach"
+            },
+            {
+                path: [[49.8334, 19.9408], [49.8490, 19.9700]],
+                tip: "Przesłona kawaleryjska ku Dolnej Wsi i Borzęcie",
+                terminalBackOff: 4
+            },
+            {
+                path: [[49.8334, 19.9408], [49.81028, 19.97417]],
+                tip: "Ubezpieczenie doliny Raby i podejść pod górę Uklejną"
+            }
+        ].forEach(item => {
+            addAnimatedArrowLine(
+                item.path,
+                { color: '#3b82f6', weight: 3, opacity: 0.75, className: 'anim-cavalry-march' },
+                item.tip,
+                'tactical-tooltip',
+                layers.cavalryArrival,
+                '#2563eb',
+                { terminalBackOff: item.terminalBackOff !== undefined ? item.terminalBackOff : 22 }
+            );
+        });
+
+        // =========================================================================
+        // 2. MARSZ ROSYJSKIEGO IX KORPUSU I ZAJĘCIE DOBCZYC (25–27 XI)
+        // =========================================================================
+        [
+            {
+                path: [[49.9078, 20.1981], [49.8930, 20.1450], [49.8812, 20.0891]],
+                tip: "Natarcie rosyjskiego IX Korpusu (42. Dywizja Piechoty) z kierunku Gdowa na Dobczyce"
+            },
+            {
+                path: [[49.8812, 20.0891], [49.8855, 20.0660], [49.88861, 20.04750]],
+                tip: "Podejście rosyjskiej 42. Dywizji Piechoty na linię Hucisko – Stojowice"
+            },
+            {
+                path: [[49.8650, 20.1450], [49.8590, 20.0750], [49.85139, 20.00694]],
+                tip: "Działania rosyjskiej 2. Brygady Kawalerii i 167. pp ku Starej Drogini",
+                terminalBackOff: 6
+            },
+            {
+                path: [[49.8812, 20.0891], [49.8630, 20.0350], [49.84417, 19.98833]],
+                tip: "Podjazdy Kozaków podchodzące prawym brzegiem Raby pod Osieczany",
+                terminalBackOff: 6
+            }
+        ].forEach(item => {
+            addAnimatedArrowLine(
+                item.path,
+                { color: '#dc2626', weight: 4, opacity: 0.78, className: 'anim-ru-advance' },
+                item.tip,
+                'tactical-tooltip-fire',
+                layers.dobczyceAdvance,
+                '#dc2626',
+                { terminalBackOff: item.terminalBackOff !== undefined ? item.terminalBackOff : 22 }
+            );
+        });
+
+        [
+            {
+                path: [[49.8780, 20.0830], [49.86523, 19.98618]],
+                tip: "Odwrót c. i k. XI Korpusu i 10. Dywizji Kawalerii za Rabę pod Dobczycami (25–26 XI)",
+                terminalBackOff: 6
+            },
+            {
+                path: [[49.8860, 20.0550], [49.89378, 20.00544]],
+                tip: "Przesunięcie oddziałów XVII Korpusu na rubież Siepraw – Zakliczyn – Borzęta",
+                terminalBackOff: 6
+            }
+        ].forEach(r => {
+            addAnimatedArrowLine(
+                r.path,
+                { color: '#2563eb', weight: 3.2, opacity: 0.75, className: 'anim-retreat' },
+                r.tip,
+                'tactical-tooltip',
+                layers.dobczyceAdvance,
+                '#2563eb',
+                { terminalBackOff: r.terminalBackOff }
+            );
+        });
+
+        // =========================================================================
+        // 3. OSTRZAŁ I POŻARY DOLNEJ WSI (28–30 XI)
+        // =========================================================================
+        L.polygon([
+            [49.8445, 19.9480], [49.8465, 19.9570],
+            [49.8415, 19.9610], [49.8395, 19.9520]
+        ], {
+            color: '#dc2626',
+            fillColor: '#ef4444',
+            fillOpacity: 0.32,
+            weight: 2,
+            dashArray: '4, 4'
+        }).bindPopup(`
+            <div class="bg-red-950 text-white p-2.5">
+                <div class="text-[10px] font-mono text-red-300">STREFA POŻARÓW (28–30 LISTOPADA 1914)</div>
+                <div class="text-xs font-bold">Dolna Wieś (dziś Dolne Przedmieście Myślenic)</div>
+            </div>
+            <div class="p-3 text-xs text-slate-700">
+                Ostrzał artylerii rosyjskiego IX Korpusu Armijnego (szrapnele i granaty) podpalił zabudowania u stóp dolnowiejskich „Dziołów”. Relacja Marianny Lemaniak opisuje ucieczkę z niemowlęciem przez bród na Rabie koło karczmy.
+            </div>
+        `).addTo(layers.dolnaWiesFire);
+
+        [
+            { pos: [49.8465, 20.0220], label: "Stanowisko artylerii rosyjskiej 42. Dywizji Piechoty (wzgórza na SE od Banowic / Drogini)" },
+            { pos: [49.8645, 20.0020], label: "Bateria rosyjska na wschodnim stoku przed Borzętą (kierunek na Dolną Wieś)" }
+        ].forEach(item => {
+            addAnimatedArrowLine(
+                [item.pos, [49.8435, 19.9540]],
+                { color: '#dc2626', weight: 3.5, opacity: 0.78, className: 'anim-artillery-fire' },
+                "Ostrzał artylerii rosyjskiej ➔ zabudowania Dolnej Wsi (pożary 28–30 XI)",
+                'tactical-tooltip-fire',
+                layers.dolnaWiesFire,
+                '#dc2626'
+            );
+
+            L.marker(item.pos, { icon: createMapIcon('artRu') })
+                .bindTooltip(item.label, { className: 'tactical-tooltip-fire' })
+                .addTo(layers.dolnaWiesFire);
+        });
+
+        // =========================================================================
+        // 4. c.k. 29. PUŁK PIECHOTY OBRONY KRAJOWEJ „BUDZIEJOWICE”
+        // =========================================================================
+        L.polyline([
+            [49.8435, 19.9540], [49.8535, 19.9705], [49.86194, 19.97972]
+        ], {
+            color: '#1d4ed8', weight: 5, opacity: 0.95
+        }).bindTooltip("Pododcinek 1: I batalion c.k. 29. Pułku Piechoty OK „Budziejowice” – trakt Dolna Wieś–Borzęta i punkt tryg. 397", { className: 'tactical-tooltip', sticky: true }).addTo(layers.westBank);
+
+        L.polyline([
+            [49.86194, 19.97972], [49.86523, 19.98618], [49.8705, 19.9965]
+        ], {
+            color: '#2563eb', weight: 5, opacity: 0.95
+        }).bindTooltip("Pododcinek 2: II batalion c.k. 29. Pułku Piechoty OK „Budziejowice” – przed zabudową Borzęty (vor der Ortschaft)", { className: 'tactical-tooltip', sticky: true }).addTo(layers.westBank);
+
+        L.polyline([
+            [49.8705, 19.9965], [49.87333, 20.01111], [49.8835, 20.0085], [49.89378, 20.00544]
+        ], {
+            color: '#3b82f6', weight: 5, opacity: 0.95
+        }).bindTooltip("Pododcinek 3: III batalion c.k. 29. Pułku Piechoty OK „Budziejowice” – przez dolinę potoku Słona Woda (Tiefenlinie) ku Zakliczynowi", { className: 'tactical-tooltip', sticky: true }).addTo(layers.westBank);
+
+        // =========================================================================
+        // 5. c. i k. 35. PUŁK PIECHOTY „FREIHERR VON STERNECK” Z PILZNA
+        // =========================================================================
+        L.polyline([
+            [49.89378, 20.00544],
+            [49.90389, 20.02556],
+            [49.90889, 19.96778],
+            [49.9355, 19.9600]
+        ], {
+            color: '#4f46e5', weight: 4.8, opacity: 0.95
+        }).bindTooltip("c. i k. 35. Pułk Piechoty „Freiherr von Sterneck” z Pilzna (płk Johann Ritter von Mossig): Zakliczyn – Czechówka – Siepraw – Piasna Górka", { className: 'tactical-tooltip-ir35', sticky: true }).addTo(layers.ir35Sector);
+
+        L.polyline([
+            [49.90389, 20.02556], [49.8965, 20.0370], [49.88861, 20.04750]
+        ], {
+            color: '#6366f1', weight: 2.5, dashArray: '5, 6', opacity: 0.9
+        }).bindTooltip("Czechówka ⇄ zajęte przez Rosjan Stojowice (droga 2,8 km)", { className: 'tactical-tooltip-ir35', sticky: true }).addTo(layers.ir35Sector);
+
+        // =========================================================================
+        // 6. OSTRZAŁ STOJOWIC Z DWORKU KOPFFÓW W ZAKLICZYNIE
+        // =========================================================================
+        L.polygon([
+            [49.89378, 20.00544],
+            [49.8925, 20.0500],
+            [49.8845, 20.0450]
+        ], {
+            color: '#d97706', fillColor: '#f59e0b', fillOpacity: 0.14, weight: 1, dashArray: '3, 5'
+        }).addTo(layers.stojowiceFire);
+
+        addAnimatedArrowLine(
+            [[49.89378, 20.00544], [49.88861, 20.04750]],
+            { color: '#d97706', weight: 3.8, opacity: 0.78, className: 'anim-artillery-austria' },
+            "Ogień artylerii austro-węgierskiej z parku dworskiego Kopffów w Zakliczynie ➔ rosyjskie Stojowice (~3,1 km)",
+            'tactical-tooltip-dworek',
+            layers.stojowiceFire,
+            '#d97706'
+        );
+
+        // =========================================================================
+        // 7. DZIAŁOBITNIE ARTYLERII NAD OSIECZANAMI (1–5 XII)
+        // =========================================================================
+        const artPos = [49.8388, 19.9912];
+        L.polygon([
+            [49.8398, 19.9895], [49.8404, 19.9928], [49.8378, 19.9932], [49.8375, 19.9898]
+        ], {
+            color: '#c2410c', fillColor: '#fb923c', fillOpacity: 0.28, weight: 1.5, dashArray: '3,3'
+        }).bindTooltip("Rejon działobitni i okopów łączących na stokach nad Osieczanami (1–5 XII)", { className: 'tactical-tooltip-art' }).addTo(layers.artillery);
+
+        addAnimatedArrowLine(
+            [artPos, [49.84708, 20.05588]],
+            { color: '#ea580c', weight: 3.4, opacity: 0.78, className: 'anim-artillery-austria' },
+            "Ogień działobitni nad Osieczanami ➔ Burletka",
+            'tactical-tooltip-art',
+            layers.artillery,
+            '#ea580c'
+        );
+        addAnimatedArrowLine(
+            [artPos, [49.83013, 20.05431]],
+            { color: '#ea580c', weight: 3.4, opacity: 0.78, className: 'anim-artillery-austria' },
+            "Ogień haubic ➔ rosyjskie umocnienia na Trupielcu (473–476 m)",
+            'tactical-tooltip-art',
+            layers.artillery,
+            '#ea580c'
+        );
+        addAnimatedArrowLine(
+            [artPos, [49.81889, 20.06583]],
+            { color: '#f97316', weight: 3, opacity: 0.76, className: 'anim-artillery-austria' },
+            "Wsparcie ogniowe dla c.k. 88. Brygady Strzelców Krajowych na Przełęczy Zasańskiej",
+            'tactical-tooltip-art',
+            layers.artillery,
+            '#ea580c'
+        );
+
+        // =========================================================================
+        // 8. KONTRATAK: 11. DP, 88. BRYGADA STRZELCÓW KRAJOWYCH I GO GEN. ROTHA
+        // =========================================================================
+        L.polyline([
+            [49.7759, 20.0489], [49.79925, 20.04792], [49.8172, 20.0158],
+            [49.82389, 20.00664], [49.84417, 19.98833], [49.86194, 19.97972]
+        ], {
+            color: '#1e3a8a', weight: 3.5, dashArray: '10, 6', opacity: 0.85
+        }).bindTooltip("Archiwalna linia rozgraniczenia (ÖUIK): Łysina (891 m) – Kamiennik Płn. (785 m) – Trzemeśnia – Osieczany – Borzęta", { className: 'tactical-tooltip', sticky: true }).addTo(layers.counterAttack);
+
+        L.polyline([
+            [49.8388, 19.9912], [49.82389, 20.00664], [49.81472, 19.99611]
+        ], {
+            color: '#0369a1', weight: 4, opacity: 0.9
+        }).bindTooltip("Podstawa wyjściowa kontrataku 1 XII: linia Osieczany – Krowia Góra (456 m) – Grodzisko (502 m)", { className: 'tactical-tooltip', sticky: true }).addTo(layers.counterAttack);
+
+        [
+            {
+                path: [[49.8388, 19.9912], [49.8440, 20.0240], [49.84708, 20.05588]],
+                tip: "Natarcie 22. Brygady Piechoty (11. DP) z rejonu Osieczan na wzgórze Burletka (2–4 XII)"
+            },
+            {
+                path: [[49.82389, 20.00664], [49.8270, 20.0320], [49.83013, 20.05431]],
+                tip: "Szturm na bagnety 21. Brygady Piechoty (11. DP) i 214. Baonu Landszturmu z Krowiej Góry na Trupielec (2–5 XII)"
+            },
+            {
+                path: [[49.8172, 20.0158], [49.8205, 20.0492], [49.81889, 20.06583]],
+                tip: "Walki c.k. 88. Brygady Strzelców Krajowych (2. Pułk „Bozen” i 3. Pułk „Innichen”) przez Zasań na Przełęcz Zasańską"
+            },
+            {
+                path: [[49.7875, 20.1153], [49.8080, 20.0950], [49.8464, 20.0792], [49.8447, 20.1375]],
+                tip: "Manewr oskrzydlający 30. Dywizji Piechoty i GO gen. Rotha z rejonu Wiśniowa – Lipnik przez Kornatkę ku Dobczycom",
+                terminalBackOff: 4
+            }
+        ].forEach(a => {
+            addAnimatedArrowLine(
+                a.path,
+                { color: '#0284c7', weight: 4.2, opacity: 0.78, className: 'anim-counterattack' },
+                a.tip,
+                'tactical-tooltip',
+                layers.counterAttack,
+                '#0284c7',
+                { terminalBackOff: a.terminalBackOff !== undefined ? a.terminalBackOff : 22 }
+            );
+        });
+
+        // =========================================================================
+        // 9. POZYCJE ROSYJSKIEJ 42. DYWIZJI PIECHOTY
+        // =========================================================================
+        [
+            {
+                path: [[49.8585, 19.9970], [49.8645, 20.0020], [49.87444, 20.03556]],
+                tip: "Bardzo silne pozycje rosyjskie na wschodnim stoku przed Borzętą ku Brzączowicom i Rabie"
+            },
+            {
+                path: [[49.8510, 20.0140], [49.8367, 20.0153], [49.84708, 20.05588], [49.83013, 20.05431]],
+                tip: "Umocniona rubież rosyjskiej 42. Dywizji Piechoty: Banowice – Łęki – Burletka – Trupielec"
+            },
+            {
+                path: [[49.8820, 20.0720], [49.8695, 20.0890], [49.8615, 20.0980]],
+                tip: "Dwuwarstwowy bastion rosyjski na Wzgórzu 360 na południe od Dobczyc"
+            },
+            {
+                path: [[49.8920, 20.0380], [49.88861, 20.04750], [49.8805, 20.0580]],
+                tip: "Szańce rosyjskie w Stojowicach (gniazdo km przy skrzyżowaniu, naprzeciw Czechówki i Zakliczyna)"
+            }
+        ].forEach(tr => {
+            L.polyline(tr.path, {
+                color: '#b91c1c', weight: 4.5, opacity: 0.92
+            }).bindTooltip(tr.tip, { className: 'tactical-tooltip-fire', sticky: true }).addTo(layers.ruFront);
+        });
+
+        // =========================================================================
+        // 10. POŚCIG 4. ARMII ZNAD RABY KU DUNAJCOWI (6–12 XII)
+        // =========================================================================
+        [
+            {
+                path: [[49.90389, 20.02556], [49.88861, 20.04750], [49.9078, 20.1981]],
+                name: "Pościg c. i k. 35. Pułku Piechoty z Pilzna: Czechówka ➔ Stojowice ➔ Gdów i Bochnia"
+            },
+            {
+                path: [[49.86194, 19.97972], [49.8812, 20.0891], [49.9078, 20.1981], [49.9120, 20.2850]],
+                name: "Pościg c.k. 29. Pułku Piechoty OK „Budziejowice”: „Von der Raba zum Dunajec” ➔ Dobczyce ➔ Gdów ➔ Dunajec"
+            },
+            {
+                path: [[49.83013, 20.05431], [49.8447, 20.1375], [49.8647, 20.2894]],
+                name: "Natarcie 88. Brygady Strzelców Krajowych oraz 3., 8. i 11. DP ➔ Raciechowice ➔ Łapanów"
+            },
+            {
+                path: [[49.7875, 20.1153], [49.7700, 20.2350], [49.7150, 20.4250]],
+                name: "Główne uderzenie Grupy Operacyjnej FML Josefa Rotha ➔ Wiśniowa ➔ Limanowa (przełamanie 12 XII)"
+            }
+        ].forEach(p => {
+            addAnimatedArrowLine(
+                p.path,
+                { color: '#9333ea', weight: 4.2, opacity: 0.78, className: 'anim-pursuit' },
+                p.name,
+                'tactical-tooltip',
+                layers.pursuitRoutes,
+                '#9333ea',
+                { terminalBackOff: 4 }
+            );
+        });
+
+        // =========================================================================
+        // 11. LEŚNE STREFY ZACHOWANYCH RELIKTÓW OKOPÓW
+        // =========================================================================
+        [
+            {
+                poly: [[49.8580, 19.9740], [49.8655, 19.9835], [49.8575, 19.9920], [49.8505, 19.9810]],
+                title: "Wschodnie i SE stoki Borzęckiej Góry (397 m)",
+                desc: "Obszar leśny w Borzęcie, gdzie regionaliści obserwują zagłębienia dawnych okopów w odstępach co 10–20 m oraz liczne znaleziska łusek z 1914 r."
+            },
+            {
+                poly: [[49.8700, 20.0010], [49.8780, 20.0150], [49.8715, 20.0195], [49.8665, 20.0065]],
+                title: "Zalesione skarpy nad doliną Słonej Wody i Czerwona Góra",
+                desc: "Pas styku Pododcinka 3 (III batalion c.k. 29. Pułku OK) z pozycjami rosyjskimi. Na nienaruszonych orką stokach zachowały się relikty ziemnych umocnień."
+            },
+            {
+                poly: [[49.9065, 20.0220], [49.9080, 20.0390], [49.8960, 20.0440], [49.8935, 20.0270]],
+                title: "Pogranicze Czechówki i Stojowic",
+                desc: "Strefa bezpośredniego styku c. i k. 35. Pułku Piechoty z Pilzna z rosyjskimi pozycjami w Stojowicach."
+            },
+            {
+                poly: [[49.8355, 20.0450], [49.8365, 20.0630], [49.8255, 20.0645], [49.8248, 20.0460]],
+                title: "Zalesiony grzbiet Trupielca (473–476 m)",
+                desc: "Do dziś wyraźnie zachowane w terenie i widoczne na danych NMT/ISOK linie rosyjskich okopów na grzbiecie Trupielca."
+            }
+        ].forEach(z => {
+            L.polygon(z.poly, {
+                color: '#047857', fillColor: '#10b981', fillOpacity: 0.22, weight: 2, dashArray: '5, 4'
+            }).bindPopup(`
+                <div class="bg-emerald-950 text-white p-2.5">
+                    <div class="text-[10px] font-mono text-emerald-300">ŚLADY TERENOWE Z 1914 R.</div>
+                    <div class="text-xs font-bold">${z.title}</div>
+                </div>
+                <div class="p-3 text-xs text-slate-700">${z.desc}</div>
+            `).bindTooltip(z.title, { className: 'tactical-tooltip-green', sticky: true }).addTo(layers.trenchRelics);
+        });
+
+        // =========================================================================
+        // 12. HISTORYCZNE KORYTO RABY I ZATOPIONA STARA DROGINIA
+        // =========================================================================
+        L.polyline([
+            [49.8310, 19.9320], [49.8335, 19.9480], [49.8375, 19.9650],
+            [49.83755, 19.97206], [49.8440, 19.9885], [49.85139, 20.00694],
+            [49.8630, 20.0350], [49.8745, 20.0720], [49.8820, 20.0950]
+        ], {
+            color: '#0891b2', weight: 3.5, dashArray: '6, 6', opacity: 0.9
+        }).bindTooltip("Historyczne koryto Raby sprzed 1986 r. (przed zalaniem Zbiornika Dobczyckiego)", { className: 'tactical-tooltip', sticky: true }).addTo(layers.historicalRiver);
+
+        addAnimatedArrowLine(
+            [[49.85139, 20.00694], [49.83755, 19.97206]],
+            { color: '#0284c7', weight: 2.8, opacity: 0.78, className: 'anim-cavalry-march' },
+            "2,94 km na azymucie 238,4° (WSW) od Starej Drogini do drewnianego mostu na Rabie",
+            'tactical-tooltip',
+            layers.historicalRiver,
+            '#0284c7'
+        );
+
+        // =========================================================================
+        // WĘZŁY TERENOWE
+        // =========================================================================
+        const strategicNodes = [
+            {
+                id: 'dworek-zakliczyn',
+                name: 'Dworek Kopffów w Zakliczynie (gmina Siepraw)',
+                coords: [49.89378, 20.00544],
+                icon: 'dworek',
+                tooltipClass: 'tactical-tooltip-dworek',
+                linkedLayer: 'stojowiceFire',
+                units: 'Styk: c.k. 29. Pułk Piechoty Obrony Krajowej „Budziejowice” i c. i k. 35. Pułk Piechoty „Freiherr von Sterneck” z Pilzna (37. Brygada / 19. Dywizja Piechoty)',
+                desc: 'Dwór w gminie Siepraw (niecałe 2 km na południe od Czechówki). Przez dwa tygodnie stał na linii frontu. Z parku dworskiego działa austro-węgierskie ostrzeliwały rosyjskie Stojowice.'
+            },
+            {
+                id: 'czechowka',
+                name: 'Czechówka (lewe skrzydło 37. Brygady Piechoty)',
+                coords: [49.90389, 20.02556],
+                icon: 'ir35',
+                tooltipClass: 'tactical-tooltip-ir35',
+                linkedLayer: 'ir35Sector',
+                units: 'c. i k. 35. Pułk Piechoty „Freiherr von Sterneck” z Pilzna (płk Johann Ritter von Mossig)',
+                desc: 'Położona 1,98 km na północ od Zakliczyna i 5,70 km na NE od Borzęty. Leżała bezpośrednio na styku lewego skrzydła c.k. 29. Pułku OK i 35. Pułku Piechoty naprzeciw Stojowic.'
+            },
+            {
+                id: 'siepraw',
+                name: 'Siepraw (sektor obrony kierunku na Wieliczkę)',
+                coords: [49.90889, 19.96778],
+                icon: 'ir35',
+                tooltipClass: 'tactical-tooltip-ir35',
+                linkedLayer: 'ir35Sector',
+                units: 'c. i k. 35. Pułk Piechoty z Pilzna oraz elementy 19. Dywizji Piechoty (XVII Korpus)',
+                desc: 'Pozycja ryglowa kierunku na Stojowice i Wieliczkę. 6 grudnia toczyły się tu intensywne walki o wzgórza na wschód od Sieprawia.'
+            },
+            {
+                id: 'piasna-gorka',
+                name: 'Piasna Górka / Świątniki Górne',
+                coords: [49.9355, 19.9600],
+                icon: 'ir35',
+                tooltipClass: 'tactical-tooltip-ir35',
+                linkedLayer: 'ir35Sector',
+                units: 'Oddziały XVII Korpusu przeciwko rosyjskiemu XI Korpusowi',
+                desc: 'Regionalne opracowania odnotowują podejście Rosjan pod Piasną Górkę; walki w tym pasie trwały do 8 grudnia 1914 r.'
+            },
+            {
+                id: 'borzeta-397',
+                name: 'Borzęcka Góra (punkt trygonometryczny 397 m) – Pododcinek 1',
+                coords: [49.86194, 19.97972],
+                icon: 'lir29',
+                tooltipClass: 'tactical-tooltip',
+                linkedLayer: 'westBank',
+                units: 'I batalion c.k. 29. Pułku Piechoty Obrony Krajowej „Budziejowice” (płk Johann Wurja)',
+                desc: 'Prawe skrzydło pułku w poprzek traktu Borzęta – Dolna Wieś oraz przez punkt trygonometryczny 397 m. 1 grudnia 1914 r. ciężki postrzał odniósł tu dowódca 19. DP FML Karl von Lukas.'
+            },
+            {
+                id: 'borzeta-baon2',
+                name: 'Borzęta (przed wschodnią zabudową) – Pododcinek 2',
+                coords: [49.86523, 19.98618],
+                icon: 'lir29',
+                tooltipClass: 'tactical-tooltip',
+                linkedLayer: 'westBank',
+                units: 'II batalion c.k. 29. Pułku Piechoty Obrony Krajowej „Budziejowice”',
+                desc: 'Pododcinek 2 przed wschodnimi zabudowaniami Borzęty, zwrócony frontem do silnych pozycji rosyjskich na stoku opadającym ku Rabie.'
+            },
+            {
+                id: 'slona-woda-baon3',
+                name: 'Dolina potoku Słona Woda (Tiefenlinie) – Pododcinek 3',
+                coords: [49.87333, 20.01111],
+                icon: 'lir29',
+                tooltipClass: 'tactical-tooltip',
+                linkedLayer: 'westBank',
+                units: 'III batalion c.k. 29. Pułku Piechoty Obrony Krajowej „Budziejowice”',
+                desc: 'Lewe skrzydło pułku przekraczające dno doliny potoku Słona Woda u podnóży Czerwonej Góry ku Zakliczynowi.'
+            },
+            {
+                id: 'most-ulanow',
+                name: 'Dawny drewniany most na Rabie (Pluton Ułanów)',
+                coords: [49.83755, 19.97206],
+                icon: 'cavalry',
+                tooltipClass: 'tactical-tooltip',
+                linkedLayer: 'westBank',
+                units: 'Pluton ułanów (prawdopodobnie z c. i k. 6. Pułku Ułanów)',
+                desc: 'Wysunięta placówka przy nieistniejącym dziś drewnianym moście łączącym Dolną Wieś z Osieczanami – 2,94 km od zalanej Starej Drogini.'
+            },
+            {
+                id: 'dolna-wies',
+                name: 'Dolna Wieś (dziś Dolne Przedmieście Myślenic)',
+                coords: [49.8435, 19.9540],
+                icon: 'fire',
+                tooltipClass: 'tactical-tooltip-fire',
+                linkedLayer: 'dolnaWiesFire',
+                units: 'Prawe skrzydło c.k. 29. Pułku OK pod ogniem artylerii rosyjskiego IX Korpusu',
+                desc: 'Ostrzał szrapnelami podpalił zabudowania wsi. Pamięć zachowała relację o ucieczce Marianny Lemaniak z dzieckiem przez bród na Rabie.'
+            },
+            {
+                id: 'artyleria-osieczany',
+                name: 'Działobitnie artylerii nad Osieczanami (1–5 XII)',
+                coords: [49.8388, 19.9912],
+                icon: 'art',
+                tooltipClass: 'tactical-tooltip-art',
+                linkedLayer: 'artillery',
+                units: 'Hipoteza główna: c. i k. 32. Pułk Armat Polowych i 11. Pułk Haubic Polowych (Lwów)',
+                desc: 'Potwierdzone terenowo stanowiska bateryjne na wzgórzach nad Osieczanami wspierające kontratak na Burletkę i Trupielec.'
+            },
+            {
+                id: 'krowia-gora',
+                name: 'Krowia Góra (456 m) – Grodzisko (linia wyjściowa 1 XII)',
+                coords: [49.82389, 20.00664],
+                icon: 'mountain',
+                tooltipClass: 'tactical-tooltip',
+                linkedLayer: 'counterAttack',
+                units: 'c. i k. 11. Dywizja Piechoty (21. i 22. Brygada Piechoty) oraz c.k. 2. Pułk Strzelców Krajowych',
+                desc: '1 grudnia 1914 r. oddziały te ruszyły do kontrataku przeciw obronie rosyjskiej na Trupielcu i Burletce.'
+            },
+            {
+                id: 'burletka',
+                name: 'Burletka (przysiółek Kornatki / wzgórze 432 m)',
+                coords: [49.84708, 20.05588],
+                icon: 'mountain',
+                tooltipClass: 'tactical-tooltip',
+                linkedLayer: 'counterAttack',
+                units: 'c. i k. 22. Brygada Piechoty (11. DP) przeciw rosyjskiej 42. Dywizji Piechoty',
+                desc: 'W dniach 2–5 grudnia 1914 r. arena walk zaczepno-obronnych prowadzonych równolegle ze szturmami na Trupielec.'
+            },
+            {
+                id: 'trupielec',
+                name: 'Masyw Trupielca (473–476 m n.p.m.)',
+                coords: [49.83013, 20.05431],
+                icon: 'ru',
+                tooltipClass: 'tactical-tooltip-fire',
+                linkedLayer: 'counterAttack',
+                units: 'Obrona: rosyjska 42. DP. Szturm: 11. DP, tyrolski 2. Pułk Strzelców Krajowych „Bozen” i 214. Baon Landszturmu',
+                desc: 'Kluczowy bastion rosyjski na prawym brzegu Raby; 2–5 grudnia toczyły się tu walki wręcz na bagnety. Przełamany 5 XII.'
+            },
+            {
+                id: 'przelecz-zasan',
+                name: 'Przełęcz Zasańska (410 m, Zasan-Sattel)',
+                coords: [49.81889, 20.06583],
+                icon: 'mountain',
+                tooltipClass: 'tactical-tooltip',
+                linkedLayer: 'counterAttack',
+                units: 'c.k. 88. Brygada Strzelców Krajowych (2. Pułk „Bozen” i 3. Pułk „Innichen”)',
+                desc: 'Od 29 listopada do 4 grudnia 1914 r. tyrolscy strzelcy toczyli tu ciężkie boje zabezpieczające styk pasm górskich.'
+            },
+            {
+                id: 'wisniowa-roth',
+                name: 'Wiśniowa – Lipnik (pas Grupy Operacyjnej gen. Rotha)',
+                coords: [49.78750, 20.11528],
+                icon: 'mountain',
+                tooltipClass: 'tactical-tooltip',
+                linkedLayer: 'counterAttack',
+                units: 'Grupa Operacyjna FML Josefa Rotha (XIV Korpus, 30. DP, 3. i 8. DP, 13. DP OK)',
+                desc: 'Podstawa natarcia na skrzydło rosyjskie przez Kornatkę i Raciechowice ku Dobczycom i Limanowej.'
+            },
+            {
+                id: 'stok-przed-borzeta',
+                name: 'Stok przed Borzętą („am Hang vor Borzeta”) ku Brzączowicom',
+                coords: [49.8645, 20.0020],
+                icon: 'ru',
+                tooltipClass: 'tactical-tooltip-fire',
+                linkedLayer: 'ruFront',
+                units: 'Rosyjska 42. Dywizja Piechoty gen.-lejtn. Aleksandra Jelszyna',
+                desc: 'Płk Wurja: „Rosjanie mieli bardzo silne pozycje po obu brzegach Raby, szczególnie na stoku przed Borzętą”.'
+            },
+            {
+                id: 'stojowice',
+                name: 'Stojowice (szańce rosyjskie naprzeciw Czechówki)',
+                coords: [49.88861, 20.04750],
+                icon: 'ru',
+                tooltipClass: 'tactical-tooltip-fire',
+                linkedLayer: 'stojowiceFire',
+                units: 'Rosyjski IX Korpus Armijny (42. i 5. Dywizja Piechoty)',
+                desc: 'Gniazdo km przy skrzyżowaniu; cel austro-węgierskiego ostrzału z dworku w Zakliczynie.'
+            },
+            {
+                id: 'dobczyce-miasto',
+                name: 'Dobczyce (przeprawa przez Rabę)',
+                coords: [49.8812, 20.0891],
+                icon: 'ru',
+                tooltipClass: 'tactical-tooltip-fire',
+                linkedLayer: 'dobczyceAdvance',
+                units: 'Rosyjskie pułki 163., 165. i 166. oraz 2. Brygada Kawalerii',
+                desc: '26 XI przeprawa cofającej się 10. Dywizji Kawalerii, 28–29 XI zajęcie miasta przez wojska carskie.'
+            },
+            {
+                id: 'wzgorze-360',
+                name: 'Wzgórze 360 na południe od Dobczyc',
+                coords: [49.8695, 20.0890],
+                icon: 'ru',
+                tooltipClass: 'tactical-tooltip-fire',
+                linkedLayer: 'ruFront',
+                units: 'Ufortyfikowane pozycje rosyjskiej 42. i 5. Dywizji Piechoty',
+                desc: 'Dwuwarstwowy węzeł transzei ryglowych osłaniający Dobczyce od południa i zachodu.'
+            },
+            {
+                id: 'dziekanowice',
+                name: 'Dziekanowice (kronika szkolna z 1914 r.)',
+                coords: [49.90250, 20.09778],
+                icon: 'chronicle',
+                tooltipClass: 'tactical-tooltip',
+                linkedLayer: 'dobczyceAdvance',
+                units: 'Przemarsz wojsk rosyjskich i kwaterunek wojsk austro-węgierskich',
+                desc: 'Wpis w kronice szkolnej: „W czasie inwazji rosyjskiej w r. 1914 i kwaterowania wojsk austriackich zniszczono wszystkie księgi szkolne”.'
+            },
+            {
+                id: 'stara-droginia',
+                name: 'Stara Droginia (zalana pod Zbiornikiem Dobczyckim)',
+                coords: [49.85139, 20.00694],
+                icon: 'river',
+                tooltipClass: 'tactical-tooltip',
+                linkedLayer: 'historicalRiver',
+                units: 'Rejon walk rosyjskiej 2. Brygady Kawalerii i natarcia Grupy gen. Rotha',
+                desc: 'Dawne centrum wsi zatopione w 1986 r.; punkt odniesienia dla mostu ułanów (2,94 km).'
+            },
+            {
+                id: 'cmentarz-droginia',
+                name: 'Cmentarz Wojenny nr 371 w Drogini',
+                coords: [49.84609, 20.00870],
+                icon: 'cemetery',
+                tooltipClass: 'tactical-tooltip',
+                linkedLayer: 'cemeteries',
+                units: '191 poległych (141 austro-węgierskich, 46 rosyjskich, 4 pruskich)',
+                desc: 'Nekropolia na stoku wzgórza Tuleja; mogiły m.in. z tyrolskiego 2. Pułku Strzelców Krajowych i 214. Baonu Landszturmu.'
+            },
+            {
+                id: 'cmentarz-szubienna',
+                name: 'Cmentarz Wojenny nr 372 w Myślenicach (Szubienna Góra)',
+                coords: [49.84525, 19.92692],
+                icon: 'cemetery',
+                tooltipClass: 'tactical-tooltip',
+                linkedLayer: 'cemeteries',
+                units: '2 do 4 żołnierzy austro-węgierskich wyznania mojżeszowego',
+                desc: 'Kwatera na terenie kirkutu, zniszczona przez Niemców w czasie II wojny światowej (dziś lapidarium z 1961 r.).'
+            },
+            {
+                id: 'myslenice-rynek',
+                name: 'Myślenice – Rynek (kwatera 6. Dywizji Kawalerii)',
+                coords: [49.8334, 19.9408],
+                icon: 'hq',
+                pulse: 'pin-pulse-blue',
+                tooltipClass: 'tactical-tooltip',
+                linkedLayer: 'cavalryArrival',
+                units: 'c. i k. 6. Dywizja Kawalerii (FML Oskar Wittmann / GM Otto Schwer)',
+                desc: '21 listopada o 13:30 wkroczyła tu 6. Dywizja Kawalerii. Myślenice nigdy nie zostały zajęte przez Rosjan.'
+            },
+            {
+                id: 'uklejna',
+                name: 'Góra Uklejna (680 m n.p.m.)',
+                coords: [49.81028, 19.97417],
+                icon: 'art',
+                tooltipClass: 'tactical-tooltip-art',
+                linkedLayer: 'cavalryArrival',
+                units: 'Stanowiska artylerii osłony doliny Raby',
+                desc: 'Dominujący szczyt nad Myślenicami ze stanowiskami artylerii z 1914 r.'
+            }
+        ];
+
+        const markerRefs = [];
+        strategicNodes.forEach(node => {
+            const m = L.marker(node.coords, {
+                icon: createMapIcon(node.icon, node.pulse || '')
+            }).bindPopup(`
+                <div class="bg-slate-900 text-white p-2.5">
+                    <div class="text-xs font-bold leading-snug">${node.name}</div>
+                </div>
+                <div class="p-3 text-xs text-slate-700 space-y-2">
+                    <div class="p-2 bg-slate-50 rounded-lg border border-slate-200 text-[11px] leading-snug">
+                        <span class="font-bold text-slate-900">Jednostki:</span> ${node.units}
+                    </div>
+                    <p class="leading-relaxed">${node.desc}</p>
+                    <div class="text-[10px] font-mono text-slate-500 pt-1 border-t border-slate-100">
+                        GPS: ${node.coords[0].toFixed(5)}°N, ${node.coords[1].toFixed(5)}°E
+                    </div>
+                </div>
+            `);
+
+            m.bindTooltip(node.name, { className: node.tooltipClass || 'tactical-tooltip' });
+            markerRefs.push({ data: node, marker: m });
+        });
+
+        function focusSinglePlace(nodeId, openPopup = true, overrideZoom = null) {
+            const ref = markerRefs.find(r => r.data.id === nodeId);
+            if (!ref) return;
+            const node = ref.data;
+
+            hideAllLayers();
+            clearPhaseHighlight();
+            pinnedNodeIds = [node.id];
+
+            if (node.linkedLayer && layers[node.linkedLayer]) {
+                map.addLayer(layers[node.linkedLayer]);
+            }
+
+            syncUIWithActiveLayers(node.name);
+
+            if (overrideZoom) {
+                map.flyTo(node.coords, overrideZoom, { duration: 0.75 });
+            } else if (node.linkedLayer && layerMeta[node.linkedLayer]?.bounds) {
+                map.flyToBounds(layerMeta[node.linkedLayer].bounds, { padding: [60, 60], duration: 0.75, maxZoom: 15 });
+            } else {
+                map.flyTo(node.coords, 14, { duration: 0.75 });
+            }
+
+            if (openPopup) {
+                setTimeout(() => ref.marker.openPopup(), 500);
+            }
+            closeSidebarMobileOnly();
+        }
+
+        const pointsListContainer = document.getElementById('pointsList');
+        function renderPointsList(filterText = '') {
+            pointsListContainer.innerHTML = '';
+            const q = filterText.toLowerCase();
+            const filtered = strategicNodes.filter(n =>
+                n.name.toLowerCase().includes(q) ||
+                n.units.toLowerCase().includes(q) ||
+                n.desc.toLowerCase().includes(q)
+            );
+
+            filtered.forEach(node => {
+                const cfg = pinThemes[node.icon] || pinThemes.lir29;
+                const item = document.createElement('div');
+                item.className = 'p-2 rounded-xl border border-slate-200 hover:bg-blue-50 hover:border-blue-300 cursor-pointer transition-colors flex items-start gap-2';
+                item.innerHTML = `
+                    <div class="w-6 h-6 rounded-md text-white flex items-center justify-center shrink-0 mt-0.5 shadow-xs" style="background:${cfg.bg};">${svgGlyphs[cfg.glyph]}</div>
+                    <div class="min-w-0">
+                        <div class="text-xs font-bold text-slate-900 leading-tight">${node.name}</div>
+                        <p class="text-[10.5px] text-slate-500 mt-0.5 line-clamp-2">${node.units}</p>
+                    </div>
+                `;
+                item.addEventListener('click', () => focusSinglePlace(node.id, true, 14));
+                pointsListContainer.appendChild(item);
+            });
+        }
+        renderPointsList();
+
+        document.getElementById('pointSearch').addEventListener('input', e => {
+            renderPointsList(e.target.value);
+        });
+
+        // =========================================================================
+        // STEROWANIE ETAPAMI BITWY
+        // =========================================================================
+        function applyPhase(phase) {
+            hideAllLayers();
+            clearPhaseHighlight();
+
+            const btn = document.querySelector(`.phase-btn[data-phase="${phase}"]`);
+            if (btn) {
+                btn.className = 'phase-btn phase-btn-active px-3 py-1.5 rounded-xl font-bold shrink-0 transition-all';
+            }
+
+            const card = document.querySelector(`.timeline-step-card[data-timeline-phase="${phase}"]`);
+            if (card) card.classList.add('border-blue-500', 'bg-blue-100/90', 'ring-2', 'ring-blue-400');
+
+            if (phase === 'overview') {
+                map.addLayer(layers.westBank);
+                map.addLayer(layers.ir35Sector);
+                map.addLayer(layers.ruFront);
+                pinnedNodeIds = ['myslenice-rynek', 'stara-droginia', 'cmentarz-droginia'];
+                syncUIWithActiveLayers('Linia frontu na przełomie XI/XII 1914 r. (wybierz etap na dole)');
+                map.flyToBounds([[49.825, 19.935], [49.922, 20.098]], { padding: [45, 45], duration: 0.75, maxZoom: 13 });
+            } else if (phase === 'p1') {
+                map.addLayer(layers.cavalryArrival);
+                syncUIWithActiveLayers('Etap 1: Przesłona c. i k. 6. Dywizji Kawalerii (21–24 XI)');
+                map.flyToBounds(layerMeta.cavalryArrival.bounds, { padding: [55, 55], duration: 0.75, maxZoom: 14 });
+            } else if (phase === 'p2') {
+                map.addLayer(layers.dobczyceAdvance);
+                syncUIWithActiveLayers('Etap 2: Marsz rosyjskiego IX Korpusu i zajęcie Dobczyc (25–27 XI)');
+                map.flyToBounds(layerMeta.dobczyceAdvance.bounds, { padding: [50, 50], duration: 0.75, maxZoom: 13 });
+            } else if (phase === 'p3') {
+                map.addLayer(layers.dolnaWiesFire);
+                map.addLayer(layers.westBank);
+                map.addLayer(layers.ir35Sector);
+                syncUIWithActiveLayers('Etap 3: Pożary Dolnej Wsi i front c.k. 29. Pułku OK / c. i k. 35. PP (28–30 XI)');
+                map.flyToBounds([[49.832, 19.945], [49.922, 20.055]], { padding: [50, 50], duration: 0.75, maxZoom: 13 });
+            } else if (phase === 'p4') {
+                map.addLayer(layers.counterAttack);
+                map.addLayer(layers.artillery);
+                map.addLayer(layers.ruFront);
+                syncUIWithActiveLayers('Etap 4: Kontratak 11. DP, 88. BSK i GO Josefa Rotha (1–5 XII)');
+                map.flyToBounds(layerMeta.counterAttack.bounds, { padding: [50, 50], duration: 0.75, maxZoom: 13 });
+            } else if (phase === 'p6') {
+                map.addLayer(layers.pursuitRoutes);
+                syncUIWithActiveLayers('Etap 5: Pościg 4. Armii austro-węgierskiej ku Dunajcowi (6–12 XII)');
+                map.flyToBounds(layerMeta.pursuitRoutes.bounds, { padding: [45, 45], duration: 0.75, maxZoom: 12 });
+            }
+        }
+
+        document.querySelectorAll('.phase-btn').forEach(btn => {
+            btn.addEventListener('click', () => applyPhase(btn.dataset.phase));
+        });
+
+        document.querySelectorAll('.timeline-step-card').forEach(card => {
+            card.addEventListener('click', () => {
+                applyPhase(card.dataset.timelinePhase);
+                closeSidebarMobileOnly();
+            });
+        });
+
+        // =========================================================================
+        // WARSTWY I KONTROLKI
+        // =========================================================================
+        document.querySelectorAll('.layer-toggle').forEach(cb => {
+            cb.addEventListener('change', e => {
+                const key = e.target.dataset.layer;
+                clearPhaseHighlight();
+                pinnedNodeIds = [];
+
+                if (e.target.checked) {
+                    map.addLayer(layers[key]);
+                    const activeKeys = allTacticalKeys.filter(k => map.hasLayer(layers[k]));
+                    const meta = layerMeta[key];
+                    if (meta && meta.bounds) {
+                        if (activeKeys.length === 1) {
+                            map.flyToBounds(meta.bounds, { padding: [55, 55], duration: 0.7, maxZoom: 15 });
+                        } else {
+                            const targetCenter = L.latLngBounds(meta.bounds).getCenter();
+                            if (!map.getBounds().contains(targetCenter)) {
+                                let combined = L.latLngBounds(meta.bounds);
+                                activeKeys.forEach(k => {
+                                    if (layerMeta[k]?.bounds) combined.extend(layerMeta[k].bounds);
+                                });
+                                map.flyToBounds(combined, { padding: [50, 50], duration: 0.75, maxZoom: 14 });
+                            }
+                        }
+                    }
+                } else {
+                    map.removeLayer(layers[key]);
+                }
+
+                syncUIWithActiveLayers();
+            });
+        });
+
+        document.querySelectorAll('.solo-btn').forEach(btn => {
+            btn.addEventListener('click', e => {
+                e.stopPropagation();
+                showOnlyLayer(btn.dataset.solo);
+                closeSidebarMobileOnly();
+            });
+        });
+
+        function showAllOverview() {
+            clearPhaseHighlight();
+            hideAllLayers();
+            ['westBank', 'ir35Sector', 'ruFront', 'dolnaWiesFire', 'stojowiceFire', 'artillery', 'counterAttack', 'historicalRiver'].forEach(k => {
+                map.addLayer(layers[k]);
+            });
+            syncUIWithActiveLayers('Przegląd całego frontu nad Rabą (XI–XII 1914)');
+            map.flyTo([49.865, 20.015], 12, { duration: 0.8 });
+            closeSidebarMobileOnly();
+        }
+
+        function clearAllMap() {
+            clearPhaseHighlight();
+            hideAllLayers();
+            syncUIWithActiveLayers('Mapa czysta – wybierz warstwy lub etap');
+        }
+
+        document.getElementById('showAllBtn').addEventListener('click', showAllOverview);
+        document.getElementById('bannerShowAllBtn').addEventListener('click', showAllOverview);
+        document.getElementById('clearMapBtn').addEventListener('click', clearAllMap);
+        document.getElementById('bannerClearBtn').addEventListener('click', clearAllMap);
+
+        const quickJumpBtn = document.getElementById('quickJumpBtn');
+        const quickJumpMenu = document.getElementById('quickJumpMenu');
+        quickJumpBtn.addEventListener('click', e => {
+            e.stopPropagation();
+            quickJumpMenu.classList.toggle('hidden');
+        });
+        document.addEventListener('click', () => quickJumpMenu.classList.add('hidden'));
+        document.querySelectorAll('.quick-jump-item').forEach(btn => {
+            btn.addEventListener('click', () => {
+                quickJumpMenu.classList.add('hidden');
+                const id = btn.dataset.jump;
+                focusSinglePlace(id, true, id === 'dolna-wies' ? 14 : null);
+            });
+        });
+
+        document.getElementById('jumpToStojowiceBtn').addEventListener('click', () => focusSinglePlace('stojowice', true));
+        document.getElementById('jumpToDolnaWiesBtn').addEventListener('click', () => focusSinglePlace('dolna-wies', true, 14));
+        document.getElementById('jumpToArtilleryBtn').addEventListener('click', () => focusSinglePlace('artyleria-osieczany', true));
+
+        // =========================================================================
+        // INTERFEJS (ZWIJANIE PANELU, ZAKŁADKI, PODKŁADY, MODAL)
+        // =========================================================================
+        const sidebar = document.getElementById('sidebar');
+        const toggleSidebarLabel = document.getElementById('toggleSidebarLabel');
+        const floatingOpenSidebarBtn = document.getElementById('floatingOpenSidebarBtn');
+        let sidebarOpen = window.innerWidth >= 1024;
+
+        function setSidebarState(open) {
+            sidebarOpen = open;
+            if (sidebarOpen) {
+                sidebar.classList.remove('sidebar-collapsed');
+                if (toggleSidebarLabel) toggleSidebarLabel.textContent = 'Zwiń panel';
+                floatingOpenSidebarBtn.classList.add('hidden');
+            } else {
+                sidebar.classList.add('sidebar-collapsed');
+                if (toggleSidebarLabel) toggleSidebarLabel.textContent = 'Rozwiń panel';
+                floatingOpenSidebarBtn.classList.remove('hidden');
+            }
+            setTimeout(() => { map.invalidateSize({ pan: false }); }, 300);
+        }
+
+        function closeSidebarMobileOnly() {
+            if (window.innerWidth < 1024) setSidebarState(false);
+        }
+
+        document.getElementById('toggleSidebarBtn').addEventListener('click', () => setSidebarState(!sidebarOpen));
+        document.getElementById('closeSidebarDirectBtn').addEventListener('click', () => setSidebarState(false));
+        document.getElementById('bottomCollapseBtn').addEventListener('click', () => setSidebarState(false));
+        floatingOpenSidebarBtn.addEventListener('click', () => setSidebarState(true));
+        setSidebarState(sidebarOpen);
+
+        const explainerModal = document.getElementById('explainerModal');
+        document.getElementById('openExplainerBtn').addEventListener('click', () => explainerModal.classList.remove('hidden'));
+        document.getElementById('closeExplainerBtn').addEventListener('click', () => explainerModal.classList.add('hidden'));
+        document.getElementById('closeExplainerBtn2').addEventListener('click', () => explainerModal.classList.add('hidden'));
+
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const tab = btn.dataset.tab;
+                document.querySelectorAll('.tab-btn').forEach(b => {
+                    b.className = 'tab-btn py-1.5 px-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:text-slate-900 transition-all text-center';
+                });
+                btn.className = 'tab-btn py-1.5 px-1 rounded-lg text-[11px] font-semibold bg-white text-slate-900 shadow-sm border border-slate-200 transition-all text-center';
+                document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+                document.getElementById(`tab-${tab}`).classList.remove('hidden');
+            });
+        });
+
+        document.querySelectorAll('.basemap-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const bm = btn.dataset.basemap;
+                document.querySelectorAll('.basemap-btn').forEach(b => {
+                    b.className = 'basemap-btn px-2 py-1.5 rounded-lg text-xs font-medium bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 text-left truncate';
+                });
+                btn.className = 'basemap-btn px-2 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white shadow-sm text-left truncate';
+                map.removeLayer(currentBaseLayer);
+                currentBaseLayer = baseLayers[bm].addTo(map);
+            });
+        });
+
+        map.on('mousemove', e => {
+            document.getElementById('cursorCoords').textContent =
+                `${e.latlng.lat.toFixed(5)}° N, ${e.latlng.lng.toFixed(5)}° E`;
+        });
+
+        // Stan startowy – czytelny przegląd linii frontu
+        applyPhase('overview');
+    </script>
+</body>
+</html>
